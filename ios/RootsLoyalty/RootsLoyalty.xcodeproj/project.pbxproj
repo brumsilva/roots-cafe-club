@@ -1,0 +1,273 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* RootsLoyaltyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* RootsLoyaltyApp.swift */; };
+		A10000000000000000000002 /* RootsTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* RootsTheme.swift */; };
+		A10000000000000000000003 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Models.swift */; };
+		A10000000000000000000004 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* APIClient.swift */; };
+		A10000000000000000000005 /* MemberKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* MemberKeychain.swift */; };
+		A10000000000000000000006 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* AppModel.swift */; };
+		A10000000000000000000007 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* OnboardingView.swift */; };
+		A10000000000000000000008 /* CustomerTabsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* CustomerTabsView.swift */; };
+		A10000000000000000000009 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* HomeView.swift */; };
+		A1000000000000000000000A /* MemberCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* MemberCardView.swift */; };
+		A1000000000000000000000B /* RewardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* RewardsView.swift */; };
+		A1000000000000000000000C /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* ProfileView.swift */; };
+		A1000000000000000000000D /* StaffPortalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* StaffPortalView.swift */; };
+		A1000000000000000000000E /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* QRScannerView.swift */; };
+		A1000000000000000000000F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B10000000000000000000001 /* RootsLoyaltyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootsLoyaltyApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* RootsTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootsTheme.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		B10000000000000000000005 /* MemberKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberKeychain.swift; sourceTree = "<group>"; };
+		B10000000000000000000006 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		B10000000000000000000007 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		B10000000000000000000008 /* CustomerTabsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerTabsView.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000A /* MemberCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberCardView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000B /* RewardsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewardsView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000C /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000D /* StaffPortalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaffPortalView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000E /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000000000000000000012 /* RootsLoyalty.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RootsLoyalty.entitlements; sourceTree = "<group>"; };
+		B10000000000000000000011 /* RootsLoyalty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RootsLoyalty.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C10000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000002 /* RootsLoyalty */,
+				D10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D10000000000000000000002 /* RootsLoyalty */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* RootsLoyaltyApp.swift */,
+				B10000000000000000000002 /* RootsTheme.swift */,
+				B10000000000000000000003 /* Models.swift */,
+				B10000000000000000000004 /* APIClient.swift */,
+				B10000000000000000000005 /* MemberKeychain.swift */,
+				B10000000000000000000006 /* AppModel.swift */,
+				B10000000000000000000007 /* OnboardingView.swift */,
+				B10000000000000000000008 /* CustomerTabsView.swift */,
+				B10000000000000000000009 /* HomeView.swift */,
+				B1000000000000000000000A /* MemberCardView.swift */,
+				B1000000000000000000000B /* RewardsView.swift */,
+				B1000000000000000000000C /* ProfileView.swift */,
+				B1000000000000000000000D /* StaffPortalView.swift */,
+				B1000000000000000000000E /* QRScannerView.swift */,
+				B1000000000000000000000F /* Assets.xcassets */,
+				B10000000000000000000010 /* Info.plist */,
+				B10000000000000000000012 /* RootsLoyalty.entitlements */,
+			);
+			path = RootsLoyalty;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000011 /* RootsLoyalty.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000000000000000000001 /* RootsLoyalty */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000000000000000000002 /* Build configuration list for PBXNativeTarget "RootsLoyalty" */;
+			buildPhases = (
+				C10000000000000000000002 /* Sources */,
+				C10000000000000000000001 /* Frameworks */,
+				C10000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RootsLoyalty;
+			productName = RootsLoyalty;
+			productReference = B10000000000000000000011 /* RootsLoyalty.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E10000000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					E10000000000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+				};
+			};
+			buildConfigurationList = F10000000000000000000003 /* Build configuration list for PBXProject "RootsLoyalty" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D10000000000000000000001;
+			productRefGroup = D10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000000000000000000001 /* RootsLoyalty */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C10000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000000000000000000000F /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C10000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* RootsLoyaltyApp.swift in Sources */,
+				A10000000000000000000002 /* RootsTheme.swift in Sources */,
+				A10000000000000000000003 /* Models.swift in Sources */,
+				A10000000000000000000004 /* APIClient.swift in Sources */,
+				A10000000000000000000005 /* MemberKeychain.swift in Sources */,
+				A10000000000000000000006 /* AppModel.swift in Sources */,
+				A10000000000000000000007 /* OnboardingView.swift in Sources */,
+				A10000000000000000000008 /* CustomerTabsView.swift in Sources */,
+				A10000000000000000000009 /* HomeView.swift in Sources */,
+				A1000000000000000000000A /* MemberCardView.swift in Sources */,
+				A1000000000000000000000B /* RewardsView.swift in Sources */,
+				A1000000000000000000000C /* ProfileView.swift in Sources */,
+				A1000000000000000000000D /* StaffPortalView.swift in Sources */,
+				A1000000000000000000000E /* QRScannerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F10000000000000000000004 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				API_BASE_URL = "http://localhost:3000";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = RootsLoyalty/RootsLoyalty.entitlements;
+				DEVELOPMENT_TEAM = JK47XU8QX8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RootsLoyalty/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ie.roots.loyalty;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F10000000000000000000005 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				API_BASE_URL = "http://localhost:3000";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = RootsLoyalty/RootsLoyalty.entitlements;
+				DEVELOPMENT_TEAM = JK47XU8QX8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RootsLoyalty/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ie.roots.loyalty;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F10000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F10000000000000000000002 /* Build configuration list for PBXNativeTarget "RootsLoyalty" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000000000000000000004 /* Debug */,
+				F10000000000000000000005 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000000000000000000003 /* Build configuration list for PBXProject "RootsLoyalty" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000000000000000000001 /* Debug */,
+				F10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E10000000000000000000002 /* Project object */;
+}

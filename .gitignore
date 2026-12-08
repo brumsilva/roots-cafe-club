@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+*.p12
+*.pem
+*.key
+coverage
+DerivedData
+*.xcuserstate
+xcuserdata
+.DS_Store
+*.tsbuildinfo

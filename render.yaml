@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: roots-cafe-loyalty-preview
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: PG_POOL_MAX
+        value: "3"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: STAFF_EMAIL
+        sync: false
+      - key: STAFF_PASSWORD
+        sync: false
+      - key: CAFE_NAME
+        value: Roots Café (Preview)
+      - key: REWARD_STAMPS
+        value: "10"
