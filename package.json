@@ -10,11 +10,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "db:init": "tsx scripts/init-db.ts",
+    "test": "tsx --test",
+    "db:start": "npx supabase@3 db start",
+    "db:stop": "npx supabase@3 stop",
+    "db:push": "npx supabase@3 db push",
     "assets:passes": "tsx scripts/create-pass-assets.ts"
   },
   "dependencies": {
-    "dotenv": "^18.0.8",
     "googleapis": "^166.0.0",
     "html5-qrcode": "^2.3.8",
     "jose": "^6.1.0",

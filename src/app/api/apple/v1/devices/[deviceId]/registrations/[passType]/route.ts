@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import { pool } from "@/server/db";
 import { applePassTypeMatches, currentUpdatedPasses } from "@/server/apple-web-service";
-import { ensureReady } from "@/server/loyalty";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request, { params }: { params: Promise<{ deviceId: string; passType: string }> }) {
-  await ensureReady();
   const { deviceId, passType } = await params;
   const decodedPassType = decodeURIComponent(passType);
   if (!applePassTypeMatches(decodedPassType)) return NextResponse.json({ error: "Pass type not found." }, { status: 404 });

@@ -45,6 +45,8 @@ struct APIClient {
 
     func customerProfile() async throws -> CustomerProfile { try await get("/api/customer/me") }
 
+    func customerPromotions() async throws -> PromotionEnvelope { try await get("/api/customer/promotions") }
+
     func customerActivity() async throws -> CustomerActivityResponse { try await get("/api/customer/activity") }
 
     func registerPushToken(_ token: String) async throws {
@@ -89,16 +91,16 @@ struct APIClient {
         return try decoder.decode(Promotion.self, from: data)
     }
 
-    func addPurchase(code: String, quantity: Int) async throws -> PurchaseResult {
-        try await post("/api/staff/purchase", body: PurchaseRequest(code: code, quantity: quantity), idempotencyKey: UUID().uuidString)
+    func addPurchase(code: String, quantity: Int, idempotencyKey: String) async throws -> PurchaseResult {
+        try await post("/api/staff/purchase", body: PurchaseRequest(code: code, quantity: quantity), idempotencyKey: idempotencyKey)
     }
 
-    func redeem(code: String) async throws -> BalanceResult {
-        try await post("/api/staff/redeem", body: ["code": code], idempotencyKey: UUID().uuidString)
+    func redeem(code: String, idempotencyKey: String) async throws -> BalanceResult {
+        try await post("/api/staff/redeem", body: ["code": code], idempotencyKey: idempotencyKey)
     }
 
-    func adjust(code: String, delta: Int, note: String) async throws -> BalanceResult {
-        try await post("/api/staff/adjust", body: AdjustmentRequest(code: code, delta: delta, note: note))
+    func adjust(code: String, delta: Int, note: String, idempotencyKey: String) async throws -> BalanceResult {
+        try await post("/api/staff/adjust", body: AdjustmentRequest(code: code, delta: delta, note: note), idempotencyKey: idempotencyKey)
     }
 
     private func get<Response: Decodable>(_ path: String) async throws -> Response {
@@ -134,10 +136,10 @@ struct APIClient {
     }
 
     private func validate(response: URLResponse, data: Data) throws {
-        guard let http = response as? HTTPURLResponse else { throw APIError.server("Resposta inválida do servidor.") }
+        guard let http = response as? HTTPURLResponse else { throw APIError.server("Resposta inválida do servidor.", status: nil) }
         guard (200..<300).contains(http.statusCode) else {
             let message = try? decoder.decode(APIErrorResponse.self, from: data).error
-            throw APIError.server(message ?? "O pedido não foi concluído (\(http.statusCode)).")
+            throw APIError.server(message ?? "O pedido não foi concluído (\(http.statusCode)).", status: http.statusCode)
         }
     }
 }
@@ -165,12 +167,36 @@ private struct HostedApplePassLink: Decodable {
     let url: URL
 }
 
+/// Remembers the idempotency key of an operation whose outcome is unknown (lost response or server
+/// error), so tapping again cannot record the same stamps twice.
+struct PendingOperation {
+    private var signature: String?
+    private var key = ""
+
+    mutating func key(for signature: String) -> String {
+        if self.signature != signature {
+            self.signature = signature
+            key = UUID().uuidString
+        }
+        return key
+    }
+
+    /// Call once the result is known: a definitive response, or the card's balance read again.
+    mutating func settle() { signature = nil }
+}
+
 enum APIError: LocalizedError {
-    case server(String)
+    case server(String, status: Int?)
+
+    /// The server answered and refused the request, so nothing was recorded.
+    var isRejection: Bool {
+        if case .server(_, let status?) = self { return status < 500 }
+        return false
+    }
 
     var errorDescription: String? {
         switch self {
-        case .server(let message): message
+        case .server(let message, _): message
         }
     }
 }

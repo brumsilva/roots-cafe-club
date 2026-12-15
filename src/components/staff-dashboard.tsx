@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { PendingOperation } from "@/components/pending-operation";
 import { QrScanner } from "@/components/qr-scanner";
 
 type Member = { id: string; member_code: string; balance: number; rewardStamps: number };
@@ -17,6 +18,7 @@ export function StaffDashboard({ initialDashboard }: { initialDashboard: Dashboa
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [confetti, setConfetti] = useState(false);
+  const pending = useRef(new PendingOperation());
 
   const refreshDashboard = useCallback(async () => {
     const response = await fetch("/api/staff/dashboard", { cache: "no-store" });
@@ -31,6 +33,7 @@ export function StaffDashboard({ initialDashboard }: { initialDashboard: Dashboa
       const data = await response.json();
       if (response.status === 401) { window.location.replace("/staff/login"); return; }
       if (!response.ok) throw new Error(data.error ?? "Cartão não encontrado.");
+      pending.current.settle();
       setMember(data);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível localizar o cartão."); }
     finally { setBusy(false); }
@@ -38,9 +41,11 @@ export function StaffDashboard({ initialDashboard }: { initialDashboard: Dashboa
 
   async function submitAction(endpoint: string, payload: Record<string, unknown>, success: string) {
     setBusy(true); setError(""); setMessage("");
+    const body = JSON.stringify(payload);
     try {
-      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify(payload) });
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": pending.current.keyFor(`${endpoint} ${body}`) }, body });
       const data = await response.json();
+      if (response.status < 500) pending.current.settle();
       if (response.status === 401) { window.location.replace("/staff/login"); return; }
       if (!response.ok) throw new Error(data.error ?? "A operação não foi concluída.");
       setMessage(success); setConfetti(endpoint.endsWith("/purchase") && data.rewardUnlocked);

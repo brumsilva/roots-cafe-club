@@ -7,22 +7,29 @@ O cliente também tem um app SwiftUI nativo para iOS, integrado às mesmas rotas
 ## Stack
 
 - Next.js e TypeScript para adesão, cartão digital, painel da equipe e endpoints.
-- PostgreSQL para contas de clientes, cartões vinculados, equipe, promoções e livro-razão imutável de compras, resgates e ajustes.
+- Supabase (PostgreSQL) para contas de clientes, cartões vinculados, equipe, promoções e livro-razão imutável de compras, resgates e ajustes.
 - Apple Wallet (`passkit-generator` + web service de atualização + APNs) e Google Wallet API, ativados quando as contas, certificados e publicação estiverem prontos.
 - O banco e a aplicação devem ser hospedados em regiões da UE na implantação.
 
 ## Rodar localmente
 
-Requisitos: Node.js 20.9 ou mais recente e Docker Compose.
+Requisitos: Node.js 20.9 ou mais recente e Docker em execução.
 
 1. Copie `.env.example` para `.env` e substitua `SESSION_SECRET` por pelo menos 32 caracteres aleatórios. Defina também um `STAFF_EMAIL` e `STAFF_PASSWORD` locais.
 2. Instale dependências com `npm install`.
-3. Inicie o banco com `docker compose up -d db`.
-4. Crie a conta inicial da equipe com `npm run db:init`.
-5. Inicie com `npm run dev` e abra `http://localhost:3000`.
-6. O cadastro e login do cliente ficam em `/join`; o painel da equipe fica em `/staff/login`.
+3. Inicie o banco Supabase local com `npm run db:start`. Na primeira vez, as migrações de `supabase/migrations` são aplicadas. Para parar, use `npm run db:stop`.
+4. Inicie com `npm run dev` e abra `http://localhost:3000`.
+5. O cadastro e login do cliente ficam em `/join`; o painel da equipe fica em `/staff/login`.
 
-Se `STAFF_EMAIL` e `STAFF_PASSWORD` forem definidos antes da primeira inicialização do banco, o app cria essa conta automaticamente. `npm run db:init` cria a conta explicitamente. Para alterar a senha, atualize a conta na tabela `staff` com um hash scrypt novo ou crie um fluxo de gestão antes de produção.
+A conta inicial da equipe é criada com `STAFF_EMAIL` e `STAFF_PASSWORD` no primeiro login da equipe. Para alterar a senha, atualize a conta na tabela `staff` com um hash scrypt novo ou crie um fluxo de gestão antes de produção.
+
+Os testes rodam com `npm test` e usam um banco temporário no Supabase local, então rode `npm run db:start` antes. O GitHub Actions roda lint, testes e build a cada pull request.
+
+### Banco de dados
+
+O Supabase é usado só como banco PostgreSQL: o servidor Next.js conecta por `DATABASE_URL`, e os apps nunca falam direto com o Supabase. Login e sessões continuam no próprio app.
+
+Toda mudança de schema é um novo arquivo em `supabase/migrations` (`npx supabase@3 migration new <nome>`). Não edite uma migração já aplicada. Para publicar, veja [docs/deploy-free-preview.md](docs/deploy-free-preview.md).
 
 ## Apple Wallet
 
@@ -51,6 +58,8 @@ Configure um emissor Google Wallet aprovado para publicação, credenciais de se
 - Ajustes são eventos compensatórios, exigem justificativa e não podem deixar saldo negativo.
 - O código do QR é aleatório e só identifica o cartão; o QR não concede selos. Endpoints de registro e resgate exigem sessão da equipe, e a leitura do cartão pelo cliente exige autenticação e titularidade.
 - O cadastro pede nome, sobrenome, e-mail e telefone; gênero é opcional. Senhas são armazenadas com scrypt. Os dados de contato servem para acesso à conta e vínculo do cartão; campanhas exigem escolha separada. Lembretes de proximidade são opt-in desmarcado por padrão; só cartões com consentimento registrado recebem coordenadas no passe quando `CAFE_LATITUDE` e `CAFE_LONGITUDE` forem configuradas. A entrega depende da Wallet e das definições do cliente.
+- Login e cadastro têm limite de tentativas por conta e por endereço. Funcionários desativados perdem o acesso na próxima requisição.
+- Compras, resgates e ajustes aceitam a mesma chave de idempotência ao repetir uma operação sem resposta; o saldo não conta duas vezes. A atualização da Wallet e o push acontecem depois da resposta, e a Wallet fica numa fila no banco até dar certo.
 - Sessões de cliente e equipe usam cookies separados e iniciar sessão numa função invalida a sessão da outra função no mesmo navegador/aparelho.
 - As contas e cartões novos têm relação 1:1. No primeiro cadastro neste app, um cartão anónimo antigo guardado no Keychain pode ser vinculado uma única vez se ainda não estiver associado a uma conta.
 - O serviço nunca promete entrega de notificações de proximidade. Não configure coordenadas nem publique campanhas sem a autorização da biblioteca e revisão apropriada de privacidade.
@@ -58,9 +67,9 @@ Configure um emissor Google Wallet aprovado para publicação, credenciais de se
 
 ## Antes de produção
 
-- Consulte [docs/deploy-free-preview.md](docs/deploy-free-preview.md) para a prévia gratuita com Render e Supabase. O Blueprint `render.yaml` prepara o serviço no Render; o projeto do banco Supabase deve ser criado à parte e conectado pela URI do pooler.
+- Consulte [docs/deploy-free-preview.md](docs/deploy-free-preview.md) para a prévia gratuita com Render e Supabase. O Blueprint `render.yaml` prepara o serviço no Render; o projeto Supabase deve ser criado à parte, receber as migrações e ser conectado pela URI do pooler.
 
-- Hospedar aplicação e PostgreSQL na UE, usar TLS, backups e monitoramento; guardar chaves e certificados em secret manager, nunca no repositório.
+- Hospedar aplicação e Supabase na UE, usar TLS, backups e monitoramento; guardar chaves e certificados em secret manager, nunca no repositório.
 - Trocar as credenciais da equipe, gerar um segredo de sessão forte, revisar permissões da conta inicial e confirmar recuperação de acesso.
 - Fazer uma compra e resgate reais em cada Wallet e confirmar atualização do saldo, QR, APNs e logs no dispositivo físico.
 - Confirmar com a cafeteria a lista de bebidas elegíveis, recompensa, tratamento de saldo acima de dez e regras finais de privacidade.

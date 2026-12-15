@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var appModel
     @Binding var selection: CustomerTab
+    @State private var promotions: [Promotion] = []
 
     var body: some View {
         ScrollView {
@@ -52,6 +53,26 @@ struct HomeView: View {
                     }
                 }
 
+                if !promotions.isEmpty {
+                    Text("Promoções")
+                        .font(.system(size: 19, weight: .heavy, design: .rounded))
+                        .foregroundStyle(RootsTheme.ink)
+                    ForEach(promotions) { promotion in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(promotion.title)
+                                .font(.system(size: 14, weight: .heavy, design: .rounded))
+                                .foregroundStyle(RootsTheme.plum)
+                            Text(promotion.message)
+                                .font(.system(size: 12))
+                                .foregroundStyle(RootsTheme.ink)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RootsTheme.lilac, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+
                 HStack {
                     Text("A sua próxima recompensa")
                         .font(.system(size: 19, weight: .heavy, design: .rounded))
@@ -78,7 +99,15 @@ struct HomeView: View {
         }
         .background(RootsTheme.cream.ignoresSafeArea())
         .navigationBarHidden(true)
-        .refreshable { await appModel.refreshMember() }
+        .task { await loadPromotions() }
+        .refreshable {
+            await appModel.refreshMember()
+            await loadPromotions()
+        }
+    }
+
+    private func loadPromotions() async {
+        if let latest = try? await appModel.api.customerPromotions() { promotions = latest.promotions }
     }
 }
 

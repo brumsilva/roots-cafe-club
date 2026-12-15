@@ -4,16 +4,20 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+type Promotion = { id: string; title: string; message: string };
 type CardData = { id: string; member_code: string; balance: number; rewardStamps: number };
 
 export function MemberWalletCard({ code }: { code: string }) {
   const [member, setMember] = useState<CardData | null>(null);
   const [wallets, setWallets] = useState({ apple: false, google: false });
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [error, setError] = useState("");
   useEffect(() => {
     Promise.all([fetch(`/api/members/${encodeURIComponent(code)}`).then((r) => r.json()), fetch("/api/wallet/status").then((r) => r.json())])
       .then(([data, available]) => { if (data.error) setError(data.error); else setMember(data); setWallets(available); })
       .catch(() => setError("Não foi possível carregar seu cartão."));
+    // Promotions are extra content: the card still works without them.
+    fetch("/api/customer/promotions").then((r) => r.ok ? r.json() : { promotions: [] }).then((data) => setPromotions(data.promotions)).catch(() => undefined);
   }, [code]);
   async function addGoogle() {
     if (!member) return;
@@ -34,6 +38,7 @@ export function MemberWalletCard({ code }: { code: string }) {
       <div className="card-footer"><span>{ready ? "RECOMPENSA DISPONÍVEL" : "CAFÉS ATÉ O PRÓXIMO GRÁTIS"}</span><b>{ready ? "✓" : `${progress} / ${member.rewardStamps}`}</b></div>
     </div>
     <div className="qr-wrap"><Image src={`/api/members/${encodeURIComponent(code)}/qr`} alt="QR do cartão de fidelidade" width={84} height={84} unoptimized/><div><b>Mostre no caixa</b>O funcionário escaneia este código depois da compra.</div></div>
+    {promotions.length > 0 && <section className="promotions" aria-label="Promoções">{promotions.map((promotion) => <div className="promotion" key={promotion.id}><b>{promotion.title}</b>{promotion.message}</div>)}</section>}
     <div className="panel-actions">
       {wallets.apple && <a className="button button-primary" href={`/api/wallet/apple/${member.id}`}>Adicionar ao Apple Wallet</a>}
       {wallets.google && <button className="button button-secondary" onClick={addGoogle}>Adicionar ao Google Wallet</button>}

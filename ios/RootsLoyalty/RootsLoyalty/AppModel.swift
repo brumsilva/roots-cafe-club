@@ -18,8 +18,6 @@ final class AppModel {
     var shouldOfferPushPermission = false
     private(set) var savedMemberCode: String?
 
-    var hasSavedMemberCode: Bool { savedMemberCode != nil }
-
     func restoreMember() async {
         isRestoring = true
         savedMemberCode = MemberKeychain.loadCode()
