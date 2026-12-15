@@ -12,3 +12,11 @@ DerivedData
 xcuserdata
 .DS_Store
 *.tsbuildinfo
+
+# skills:start
+/.claude/skills/supabase
+/.claude/skills/supabase-postgres-best-practices
+# skills:end
+
+# Generated architecture diagrams
+/.archify/
