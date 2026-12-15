@@ -12,6 +12,8 @@ services:
         sync: false
       - key: DATABASE_SSL
         value: "true"
+      - key: DATABASE_CA_CERT
+        sync: false
       - key: PG_POOL_MAX
         value: "3"
       - key: SESSION_SECRET

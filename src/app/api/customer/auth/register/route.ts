@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { limitRegistration } from "@/server/rate-limit";
 import { createCustomerSession } from "@/server/session";
 import { registerCustomer } from "@/server/loyalty";
 
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
           : "Preencha seu nome e sobrenome.";
     return NextResponse.json({ error }, { status: 400 });
   }
+  const blocked = await limitRegistration(request);
+  if (blocked) return blocked;
   try {
     const customer = await registerCustomer(parsed.data);
     await createCustomerSession({ id: customer.customerId, email: parsed.data.email });

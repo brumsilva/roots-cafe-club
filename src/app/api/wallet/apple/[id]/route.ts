@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
-import { getMemberById } from "@/server/loyalty";
-import { createOrGetHostedApplePass, makeApplePass, walletAvailability } from "@/server/wallet";
+import { getCustomerProfile } from "@/server/loyalty";
+import { getCustomerSession } from "@/server/session";
+import { createOrUpdatePassEntryPass, makeApplePass, walletAvailability } from "@/server/wallet";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const member = await getMemberById(id);
-  if (!member) return NextResponse.json({ error: "Cartão não encontrado." }, { status: 404 });
+  const session = await getCustomerSession();
+  if (!session) return NextResponse.json({ error: "Entre na sua conta para adicionar o cartão." }, { status: 401 });
+  const member = (await getCustomerProfile(session.id))?.member;
+  if (!member || member.id !== id) return NextResponse.json({ error: "Cartão não encontrado." }, { status: 404 });
   try {
     if (walletAvailability().appleHosted) {
-      const url = await createOrGetHostedApplePass(member);
+      const url = await createOrUpdatePassEntryPass(member);
       if (request.headers.get("accept")?.includes("application/json")) return NextResponse.json({ url }, { headers: { "Cache-Control": "no-store" } });
       return NextResponse.redirect(url, 303);
     }

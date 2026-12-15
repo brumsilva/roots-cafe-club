@@ -170,6 +170,7 @@ private struct StaffDashboardView: View {
     @State private var errorMessage: String?
     @State private var successMessage: String?
     @State private var showConfetti = false
+    @State private var pending = PendingOperation()
 
     init(dashboard: StaffDashboard, onLogout: @escaping () -> Void) {
         self.onLogout = onLogout
@@ -475,6 +476,7 @@ private struct StaffDashboardView: View {
         defer { isBusy = false }
         do {
             member = try await appModel.api.staffMember(code: clean)
+            pending.settle()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -486,11 +488,13 @@ private struct StaffDashboardView: View {
         successMessage = nil
         defer { isBusy = false }
         do {
-            let result = try await appModel.api.addPurchase(code: member.memberCode, quantity: quantity)
+            let result = try await appModel.api.addPurchase(code: member.memberCode, quantity: quantity, idempotencyKey: pending.key(for: "purchase|\(member.memberCode)|\(quantity)"))
+            pending.settle()
             successMessage = result.rewardUnlocked ? "Recompensa desbloqueada! Um café padrão está pronto para resgate." : "Compra registada · saldo atualizado para \(result.balance) selos."
             if result.rewardUnlocked { celebrate() }
             await refreshMemberAndDashboard(code: member.memberCode)
         } catch {
+            if (error as? APIError)?.isRejection == true { pending.settle() }
             errorMessage = error.localizedDescription
         }
     }
@@ -501,10 +505,12 @@ private struct StaffDashboardView: View {
         successMessage = nil
         defer { isBusy = false }
         do {
-            let result = try await appModel.api.redeem(code: member.memberCode)
+            let result = try await appModel.api.redeem(code: member.memberCode, idempotencyKey: pending.key(for: "redeem|\(member.memberCode)"))
+            pending.settle()
             successMessage = "Café grátis resgatado. Saldo restante: \(result.balance) selos."
             await refreshMemberAndDashboard(code: member.memberCode)
         } catch {
+            if (error as? APIError)?.isRejection == true { pending.settle() }
             errorMessage = error.localizedDescription
         }
     }
@@ -515,11 +521,13 @@ private struct StaffDashboardView: View {
         successMessage = nil
         defer { isBusy = false }
         do {
-            let result = try await appModel.api.adjust(code: member.memberCode, delta: delta, note: note)
+            let result = try await appModel.api.adjust(code: member.memberCode, delta: delta, note: note, idempotencyKey: pending.key(for: "adjust|\(member.memberCode)|\(delta)|\(note)"))
+            pending.settle()
             successMessage = "Ajuste registado no histórico. Novo saldo: \(result.balance)."
             isShowingAdjustment = false
             await refreshMemberAndDashboard(code: member.memberCode)
         } catch {
+            if (error as? APIError)?.isRejection == true { pending.settle() }
             errorMessage = error.localizedDescription
         }
     }

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Roots uses Supabase only as its PostgreSQL database. The Next.js server connects with
+  // DATABASE_URL, so the Data API, Auth, Storage and the other services stay off.
+  "project_id": "roots-cafe-club",
+
+  "db": {
+    // Non-default ports, so this can run next to another local Supabase project.
+    "port": 55322,
+    "shadow_port": 55320,
+    "major_version": 17,
+    "pooler": { "enabled": false },
+    "migrations": { "enabled": true },
+    "seed": { "enabled": false }
+  },
+
+  "api": { "enabled": false, "port": 55321 },
+  "auth": { "enabled": false },
+  "storage": { "enabled": false },
+  "realtime": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "analytics": { "enabled": false }
+}

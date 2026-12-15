@@ -9,7 +9,7 @@ App nativo SwiftUI para o programa Roots, ligado às rotas do backend Next.js qu
 3. Inicie o backend Next.js na porta 3000 e execute o app no simulador.
 4. Para um dispositivo físico, substitua `API_BASE_URL` na configuração de build por um endereço HTTPS acessível pelo iPhone.
 
-O valor local padrão `http://localhost:3000` destina-se ao simulador. Antes de distribuir o app, configure um domínio HTTPS de produção. O `Info.plist` permite rede local para desenvolvimento.
+O valor local padrão `http://localhost:3000` destina-se ao simulador. Antes de distribuir o app, defina `API_BASE_URL` da configuração Release com o domínio HTTPS de produção; sem isso, o build Release falha de propósito. O `Info.plist` permite rede local para desenvolvimento.
 
 ## O que está implementado
 

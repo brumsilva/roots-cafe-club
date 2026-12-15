@@ -6,7 +6,6 @@ html { background: var(--cream); }
 body { margin: 0; color: var(--ink); background: var(--cream); font-family: 'DM Sans', sans-serif; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
-.serif { font-family: 'Playfair Display', Georgia, serif; }
 .shell { width: min(1140px, calc(100% - 40px)); margin: 0 auto; }
 .topbar { height: 82px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(84,40,95,.12); }
 .brand { display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:.035em; }
@@ -52,7 +51,6 @@ button, input { font: inherit; }
 .footer { border-top:1px solid rgba(84,40,95,.13); padding:23px 0; display:flex; justify-content:space-between; color:#928a94; font-size:11px; }
 .page-center { min-height:100svh; display:grid; place-items:center; padding:28px 16px; }
 .panel { width:min(100%, 500px); border:1px solid var(--line); border-radius:14px; padding:34px; background:var(--paper); box-shadow:0 16px 50px #26392c0c; }
-.panel-wide { width:min(100%, 760px); }
 .panel h1 { color:var(--forest); font:800 34px/1.08 'DM Sans', sans-serif; letter-spacing:-.045em; margin:7px 0 9px; }
 .muted { color:var(--muted); font-size:13px; line-height:1.65; }
 .panel-actions { margin-top:24px; display:grid; gap:10px; }
@@ -79,6 +77,9 @@ button, input { font: inherit; }
 .qr-wrap img { width:84px;height:84px;image-rendering:pixelated; }
 .qr-wrap div { font-size:11px;color:#7d867e;line-height:1.5; }
 .qr-wrap b { display:block;color:var(--forest);font-size:12px;margin-bottom:3px; }
+.promotions { display:grid;gap:8px; }
+.promotion { border-radius:9px;padding:12px 14px;background:#eee5ef;color:#58465d;font-size:12px;line-height:1.5; }
+.promotion b { display:block;color:var(--forest);font-size:13px;margin-bottom:2px; }
 .staff-shell { min-height:100svh; background:var(--cream); }
 .staff-top { height:68px;background:#fffdf8;border-bottom:1px solid var(--line); }
 .staff-top-inner { height:100%;display:flex;align-items:center;justify-content:space-between; }

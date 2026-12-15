@@ -1,47 +1,48 @@
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import type { PoolClient } from "pg";
 import { pool, withTransaction } from "@/server/db";
-import { ensureSchema } from "@/server/schema";
 
 const configuredRewardStamps = Number.parseInt(process.env.REWARD_STAMPS ?? "10", 10);
 export const REWARD_STAMPS = Number.isFinite(configuredRewardStamps) ? Math.max(1, configuredRewardStamps) : 10;
 export const CAFE_NAME = process.env.CAFE_NAME ?? "Roots Café";
 export const REWARD_UNIT_COST_EUR = process.env.REWARD_UNIT_COST_EUR ? Number(process.env.REWARD_UNIT_COST_EUR) : null;
 
-let readyPromise: Promise<void> | undefined;
+const scryptAsync = promisify<string, string, number, Buffer>(scrypt);
 
-export function ensureReady(): Promise<void> {
-  if (!readyPromise) {
-    readyPromise = (async () => {
-      await ensureSchema();
+let initialStaffPromise: Promise<void> | undefined;
+
+// The schema comes from supabase/migrations; only the first staff account is created here.
+function ensureInitialStaff(): Promise<void> {
+  if (!initialStaffPromise) {
+    initialStaffPromise = (async () => {
       const email = process.env.STAFF_EMAIL?.toLowerCase();
       const password = process.env.STAFF_PASSWORD;
       if (!email || !password) return;
       const existing = await pool.query("SELECT id FROM staff WHERE email = $1", [email]);
       if (existing.rowCount) return;
-      const salt = randomBytes(16).toString("hex");
-      const hash = `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
-      await pool.query("INSERT INTO staff (email, password_hash) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING", [email, hash]);
+      await pool.query("INSERT INTO staff (email, password_hash) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING", [email, await hashPassword(password)]);
     })().catch((error) => {
-      readyPromise = undefined;
+      initialStaffPromise = undefined;
       throw error;
     });
   }
-  return readyPromise;
+  return initialStaffPromise;
 }
 
 export async function verifyStaff(email: string, password: string) {
-  await ensureReady();
+  await ensureInitialStaff();
   const result = await pool.query<{ id: string; email: string; password_hash: string }>(
     "SELECT id, email, password_hash FROM staff WHERE email = $1 AND active = TRUE", [email.toLowerCase()],
   );
   const row = result.rows[0];
-  if (!row) return null;
-  const [salt, expectedHex] = row.password_hash.split(":");
-  const actual = scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHex, "hex");
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+  if (!row || !await passwordMatches(password, row.password_hash)) return null;
   return { id: row.id, email: row.email };
+}
+
+export async function isActiveStaff(id: string) {
+  const result = await pool.query("SELECT 1 FROM staff WHERE id = $1 AND active = TRUE", [id]);
+  return Boolean(result.rowCount);
 }
 
 export type CustomerProfile = {
@@ -49,15 +50,15 @@ export type CustomerProfile = {
   member: Member;
 };
 
-function hashPassword(password: string) {
+async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
-  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
+  return `${salt}:${(await scryptAsync(password, salt, 64)).toString("hex")}`;
 }
 
-function passwordMatches(password: string, passwordHash: string) {
+async function passwordMatches(password: string, passwordHash: string) {
   const [salt, expectedHex] = passwordHash.split(":");
   if (!salt || !expectedHex) return false;
-  const actual = scryptSync(password, salt, 64);
+  const actual = await scryptAsync(password, salt, 64);
   const expected = Buffer.from(expectedHex, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
@@ -66,12 +67,12 @@ export async function registerCustomer(input: {
   firstName: string; lastName: string; gender?: string; email: string; phone: string; password: string;
   locationOptIn: boolean; claimMemberCode?: string;
 }) {
-  await ensureReady();
+  const passwordHash = await hashPassword(input.password);
   return withTransaction(async (client) => {
     const account = await client.query<{ id: string }>(
       `INSERT INTO customer_accounts (first_name, last_name, gender, email, phone, password_hash)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [input.firstName.trim(), input.lastName.trim(), input.gender ?? null, input.email.trim().toLowerCase(), input.phone.trim(), hashPassword(input.password)],
+      [input.firstName.trim(), input.lastName.trim(), input.gender ?? null, input.email.trim().toLowerCase(), input.phone.trim(), passwordHash],
     );
     let memberId: string;
     let code: string;
@@ -97,17 +98,15 @@ export async function registerCustomer(input: {
 }
 
 export async function verifyCustomer(email: string, password: string) {
-  await ensureReady();
   const result = await pool.query<{ id: string; email: string; password_hash: string }>(
     "SELECT id, email, password_hash FROM customer_accounts WHERE email = $1", [email.trim().toLowerCase()],
   );
   const row = result.rows[0];
-  if (!row || !passwordMatches(password, row.password_hash)) return null;
+  if (!row || !await passwordMatches(password, row.password_hash)) return null;
   return { id: row.id, email: row.email };
 }
 
 export async function getCustomerProfile(accountId: string): Promise<CustomerProfile | null> {
-  await ensureReady();
   const result = await pool.query<CustomerProfile>(
     `SELECT c.id, c.first_name, c.last_name, c.gender, c.email, c.phone,
       json_build_object('id', m.id, 'member_code', m.member_code,
@@ -122,7 +121,6 @@ export async function getCustomerProfile(accountId: string): Promise<CustomerPro
 
 export type Member = { id: string; member_code: string; balance: number; created_at: string; location_opt_in: boolean };
 export async function getMemberByCode(code: string) {
-  await ensureReady();
   const result = await pool.query<Member & { first_name: string | null; last_name: string | null; email: string | null }>(
     `SELECT m.id, m.member_code, COALESCE(SUM(e.stamps_delta), 0)::int AS balance, m.created_at, m.location_opt_in,
        c.first_name, c.last_name, c.email
@@ -134,7 +132,6 @@ export async function getMemberByCode(code: string) {
 }
 
 export async function getMemberById(id: string) {
-  await ensureReady();
   const result = await pool.query<Member>(
     `SELECT m.id, m.member_code, COALESCE(SUM(e.stamps_delta), 0)::int AS balance, m.created_at, m.location_opt_in
      FROM members m LEFT JOIN loyalty_events e ON e.member_id = m.id
@@ -150,62 +147,64 @@ async function balanceFor(client: PoolClient, memberId: string) {
   return Number(result.rows[0].balance);
 }
 
-export async function addPurchase(code: string, staffId: string, quantity: number, idempotencyKey?: string) {
+type EventType = "purchase" | "redemption" | "adjustment";
+type StampEvent = { type: EventType; delta: number; note: string; idempotencyKey?: string; minimumBalance?: { value: number; error: string } };
+
+async function recordEvent(code: string, staffId: string, { type, delta, note, idempotencyKey, minimumBalance }: StampEvent) {
   return withTransaction(async (client) => {
     const member = await client.query<{ id: string }>("SELECT id FROM members WHERE member_code = $1 FOR UPDATE", [code]);
     if (!member.rowCount) throw new Error("MEMBER_NOT_FOUND");
     const memberId = member.rows[0].id;
     const previousBalance = await balanceFor(client, memberId);
     if (idempotencyKey) {
-      const existing = await client.query("SELECT id, created_at FROM loyalty_events WHERE idempotency_key = $1", [idempotencyKey]);
-      if (existing.rowCount) return { balance: await balanceFor(client, memberId), previousBalance, event: existing.rows[0], memberId, inserted: false };
+      const existing = await client.query<{ member_id: string; event_type: string; stamps_delta: number }>(
+        "SELECT member_id, event_type, stamps_delta FROM loyalty_events WHERE idempotency_key = $1", [idempotencyKey],
+      );
+      const event = existing.rows[0];
+      if (event) {
+        if (event.member_id !== memberId || event.event_type !== type || event.stamps_delta !== delta) throw new Error("IDEMPOTENCY_CONFLICT");
+        return { balance: previousBalance, previousBalance, memberId, inserted: false };
+      }
     }
-    const event = await client.query(
+    if (minimumBalance && previousBalance < minimumBalance.value) throw new Error(minimumBalance.error);
+    await client.query(
       `INSERT INTO loyalty_events (member_id, staff_id, event_type, stamps_delta, note, idempotency_key)
-       VALUES ($1, $2, 'purchase', $3, $4, $5) RETURNING id, created_at`,
-      [memberId, staffId, quantity, `${quantity} café(s) elegível(is)`, idempotencyKey ?? randomUUID()],
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [memberId, staffId, type, delta, note, idempotencyKey ?? randomUUID()],
     );
-    return { balance: await balanceFor(client, memberId), previousBalance, event: event.rows[0], memberId, inserted: true };
+    await client.query(
+      `INSERT INTO wallet_sync_queue AS q (member_id) VALUES ($1)
+       ON CONFLICT (member_id) DO UPDATE SET version = q.version + 1, attempts = 0, next_attempt_at = now()`, [memberId],
+    );
+    return { balance: previousBalance + delta, previousBalance, memberId, inserted: true };
   });
 }
 
-export async function redeemReward(code: string, staffId: string, idempotencyKey?: string) {
-  return withTransaction(async (client) => {
-    const member = await client.query<{ id: string }>("SELECT id FROM members WHERE member_code = $1 FOR UPDATE", [code]);
-    if (!member.rowCount) throw new Error("MEMBER_NOT_FOUND");
-    const memberId = member.rows[0].id;
-    if (idempotencyKey) {
-      const existing = await client.query("SELECT id, created_at FROM loyalty_events WHERE idempotency_key = $1", [idempotencyKey]);
-      if (existing.rowCount) return { balance: await balanceFor(client, memberId), event: existing.rows[0], memberId };
-    }
-    const balance = await balanceFor(client, memberId);
-    if (balance < REWARD_STAMPS) throw new Error("REWARD_NOT_AVAILABLE");
-    const event = await client.query(
-      `INSERT INTO loyalty_events (member_id, staff_id, event_type, stamps_delta, note, idempotency_key)
-       VALUES ($1, $2, 'redemption', $3, 'Café padrão grátis resgatado', $4) RETURNING id, created_at`,
-      [memberId, staffId, -REWARD_STAMPS, idempotencyKey ?? randomUUID()],
-    );
-    return { balance: await balanceFor(client, memberId), event: event.rows[0], memberId };
+export function addPurchase(code: string, staffId: string, quantity: number, idempotencyKey?: string) {
+  return recordEvent(code, staffId, { type: "purchase", delta: quantity, note: `${quantity} café(s) elegível(is)`, idempotencyKey });
+}
+
+export function redeemReward(code: string, staffId: string, idempotencyKey?: string) {
+  return recordEvent(code, staffId, {
+    type: "redemption", delta: -REWARD_STAMPS, note: "Café padrão grátis resgatado", idempotencyKey,
+    minimumBalance: { value: REWARD_STAMPS, error: "REWARD_NOT_AVAILABLE" },
   });
 }
 
-export async function adjustBalance(code: string, staffId: string, delta: number, note: string) {
-  return withTransaction(async (client) => {
-    const member = await client.query<{ id: string }>("SELECT id FROM members WHERE member_code = $1 FOR UPDATE", [code]);
-    if (!member.rowCount) throw new Error("MEMBER_NOT_FOUND");
-    const memberId = member.rows[0].id;
-    const balance = await balanceFor(client, memberId);
-    if (balance + delta < 0) throw new Error("NEGATIVE_BALANCE");
-    const event = await client.query(
-      `INSERT INTO loyalty_events (member_id, staff_id, event_type, stamps_delta, note)
-       VALUES ($1, $2, 'adjustment', $3, $4) RETURNING id, created_at`, [memberId, staffId, delta, note],
-    );
-    return { balance: await balanceFor(client, memberId), event: event.rows[0], memberId };
-  });
+export function adjustBalance(code: string, staffId: string, delta: number, note: string, idempotencyKey?: string) {
+  return recordEvent(code, staffId, { type: "adjustment", delta, note, idempotencyKey, minimumBalance: { value: -delta, error: "NEGATIVE_BALANCE" } });
+}
+
+export async function getActivePromotions() {
+  const result = await pool.query(
+    `SELECT id, title, message, starts_at, ends_at, active FROM promotions
+     WHERE active AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now())
+     ORDER BY created_at DESC LIMIT 10`,
+  );
+  return result.rows;
 }
 
 export async function getDashboardData() {
-  await ensureReady();
   const [summary, recent] = await Promise.all([
     pool.query(`WITH member_visits AS (
         SELECT m.id, COUNT(e.id) FILTER (WHERE e.event_type = 'purchase')::int AS visits

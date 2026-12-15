@@ -1,56 +1,24 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { connect } from "node:http2";
 import { google } from "googleapis";
 import { SignJWT, importPKCS8 } from "jose";
 import { PKPass } from "passkit-generator";
+import { apnsConfigured, sendApns } from "@/server/apns";
+import { pool } from "@/server/db";
 import type { Member } from "@/server/loyalty";
 import { CAFE_NAME, REWARD_STAMPS } from "@/server/loyalty";
 
-const appleConfigured = () => Boolean(process.env.APPLE_PASS_TYPE_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_ORGANIZATION_NAME && process.env.APPLE_SIGNER_CERT_PATH && process.env.APPLE_SIGNER_KEY_PATH && process.env.APPLE_WWDR_CERT_PATH && process.env.APPLE_WEB_SERVICE_URL && process.env.APPLE_APNS_KEY_PATH && process.env.APPLE_APNS_KEY_ID);
-const passNinjaConfigured = () => Boolean(process.env.PASSNINJA_API_KEY && process.env.PASSNINJA_ACCOUNT_ID && process.env.PASSNINJA_APPLE_TEMPLATE_ID);
+const appleConfigured = () => Boolean(process.env.APPLE_PASS_TYPE_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_ORGANIZATION_NAME && process.env.APPLE_SIGNER_CERT_PATH && process.env.APPLE_SIGNER_KEY_PATH && process.env.APPLE_WWDR_CERT_PATH && process.env.APPLE_WEB_SERVICE_URL && apnsConfigured());
 const passEntryTemplateId = () => process.env.PASSENTRY_TEMPLATE_ID ?? process.env.PASSENTRY_APPLE_TEMPLATE_ID;
 const passEntryConfigured = () => Boolean(process.env.PASSENTRY_API_KEY && passEntryTemplateId());
 const googleConfigured = () => Boolean(process.env.GOOGLE_WALLET_ISSUER_ID && process.env.GOOGLE_WALLET_CLIENT_EMAIL && process.env.GOOGLE_WALLET_PRIVATE_KEY && process.env.GOOGLE_WALLET_LOGO_URL);
 
 export function walletAvailability() {
-  const hostedApple = (passEntryConfigured() || passNinjaConfigured()) && !appleConfigured();
+  const hostedApple = passEntryConfigured() && !appleConfigured();
   return { apple: appleConfigured() || hostedApple, appleHosted: hostedApple, google: googleConfigured() || passEntryConfigured() };
 }
 
-type PassNinjaPass = { id?: string; serialNumber?: string; urls?: { landing?: string } };
 type PassEntryPass = { data?: { id?: string; attributes?: { id?: string; downloadUrl?: string; status?: string } } };
-
-function passNinjaFields(member: Member) {
-  const barcodeField = process.env.PASSNINJA_FIELD_BARCODE ?? "barcode.data";
-  const balanceField = process.env.PASSNINJA_FIELD_BALANCE ?? "loyalty.balance";
-  const progressField = process.env.PASSNINJA_FIELD_PROGRESS ?? "loyalty.progress";
-  return {
-    [barcodeField]: member.member_code,
-    [balanceField]: String(member.balance),
-    [progressField]: `${Math.min(member.balance, REWARD_STAMPS)}/${REWARD_STAMPS}`,
-  };
-}
-
-async function passNinjaRequest(pathname: string, init: RequestInit = {}) {
-  const response = await fetch(`https://api.passninja.com/v1${pathname}`, {
-    ...init,
-    headers: {
-      "X-API-KEY": process.env.PASSNINJA_API_KEY!,
-      "X-ACCOUNT-ID": process.env.PASSNINJA_ACCOUNT_ID!,
-      "Content-Type": "application/json",
-      ...init.headers,
-    },
-    signal: AbortSignal.timeout(15_000),
-  });
-  const body = await response.json().catch(() => ({})) as PassNinjaPass & { error?: string; message?: string };
-  if (!response.ok) {
-    const error = new Error(`PassNinja returned ${response.status}: ${body.message ?? body.error ?? "request failed"}`);
-    Object.assign(error, { status: response.status });
-    throw error;
-  }
-  return body;
-}
 
 function passEntryFields(member: Member) {
   const stampField = process.env.PASSENTRY_FIELD_STAMPS ?? "stamp_field";
@@ -87,14 +55,13 @@ function passEntryDownloadURL(pass: PassEntryPass) {
   return parsed.toString();
 }
 
-async function createOrUpdatePassEntryPass(member: Member) {
+export async function createOrUpdatePassEntryPass(member: Member) {
   if (!passEntryConfigured()) throw new Error("PASSENTRY_NOT_CONFIGURED");
-  const { pool } = await import("@/server/db");
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`wallet-pass:${member.id}`]);
-    const stored = await client.query<{ wallet_apple_serial: string | null }>("SELECT wallet_apple_serial FROM members WHERE id = $1 FOR UPDATE", [member.id]);
+    const stored = await client.query<{ wallet_apple_serial: string | null }>("SELECT wallet_apple_serial FROM members WHERE id = $1", [member.id]);
     if (!stored.rowCount) throw new Error("MEMBER_NOT_FOUND");
 
     const passId = stored.rows[0].wallet_apple_serial;
@@ -144,65 +111,6 @@ async function issuePassEntryPass(member: Member) {
   return passEntryRequest(`/passes?${query}`, {
     method: "POST",
     body: JSON.stringify({ pass: passEntryFields(member), ...(locations ? { locations } : {}) }),
-  });
-}
-
-function passNinjaLandingURL(pass: PassNinjaPass) {
-  const url = pass.urls?.landing;
-  if (!url) throw new Error("PassNinja did not return an installation URL");
-  const parsed = new URL(url);
-  if (parsed.protocol !== "https:" || !["i.installpass.es", "installpass.es"].includes(parsed.hostname)) {
-    throw new Error("PassNinja returned an unexpected installation URL");
-  }
-  return parsed.toString();
-}
-
-export async function createOrGetHostedApplePass(member: Member) {
-  if (passEntryConfigured()) return createOrUpdatePassEntryPass(member);
-  if (!passNinjaConfigured()) throw new Error("PASSNINJA_NOT_CONFIGURED");
-  const { pool } = await import("@/server/db");
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`wallet-pass:${member.id}`]);
-    const stored = await client.query<{ wallet_apple_serial: string | null }>("SELECT wallet_apple_serial FROM members WHERE id = $1 FOR UPDATE", [member.id]);
-    if (!stored.rowCount) throw new Error("MEMBER_NOT_FOUND");
-
-    const templateId = encodeURIComponent(process.env.PASSNINJA_APPLE_TEMPLATE_ID!);
-    const passId = stored.rows[0].wallet_apple_serial;
-    let pass: PassNinjaPass;
-    if (passId) {
-      try {
-        pass = await passNinjaRequest(`/passes/${templateId}/${encodeURIComponent(passId)}`);
-        const updated = await passNinjaRequest(`/passes/${templateId}/${encodeURIComponent(passId)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ pass: passNinjaFields(member) }),
-        });
-        pass = { ...pass, ...updated, urls: updated.urls ?? pass.urls };
-      } catch (error) {
-        if ((error as { status?: number }).status !== 404) throw error;
-        pass = await issuePassNinjaPass(templateId, member);
-      }
-    } else {
-      pass = await issuePassNinjaPass(templateId, member);
-    }
-    const serial = pass.id ?? pass.serialNumber;
-    if (!serial) throw new Error("PassNinja did not return a pass identifier");
-    await client.query("UPDATE members SET wallet_apple_serial = $1 WHERE id = $2", [serial, member.id]);
-    await client.query("COMMIT");
-    return passNinjaLandingURL(pass);
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-async function issuePassNinjaPass(templateId: string, member: Member) {
-  return passNinjaRequest("/passes", {
-    method: "POST",
-    body: JSON.stringify({ passTemplate: templateId, pass: passNinjaFields(member) }),
   });
 }
 
@@ -310,18 +218,17 @@ export async function makeGoogleSaveUrl(member: Member) {
   return `https://pay.google.com/gp/v/save/${jwt}`;
 }
 
+// Throws when any provider fails, so the caller can retry with the current balance.
 export async function syncWalletPasses(member: Member) {
   const results = await Promise.allSettled([
-    appleConfigured() ? updateApplePass(member) : Promise.resolve(),
-    !appleConfigured() && passEntryConfigured() ? updateHostedPassEntry(member) : !appleConfigured() && passNinjaConfigured() ? updateHostedApplePass(member) : Promise.resolve(),
+    appleConfigured() ? updateApplePass(member) : passEntryConfigured() ? updateHostedPassEntry(member) : Promise.resolve(),
     googleConfigured() ? updateGooglePass(member) : Promise.resolve(),
   ]);
-  for (const result of results) if (result.status === "rejected") console.error("Wallet sync failed", result.reason);
-  return results;
+  const errors = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
+  if (errors.length) throw new AggregateError(errors, "Wallet update failed");
 }
 
 async function updateHostedPassEntry(member: Member) {
-  const { pool } = await import("@/server/db");
   const result = await pool.query<{ wallet_apple_serial: string | null }>("SELECT wallet_apple_serial FROM members WHERE id = $1", [member.id]);
   const passId = result.rows[0]?.wallet_apple_serial;
   if (!passId) return;
@@ -334,63 +241,24 @@ async function updateHostedPassEntry(member: Member) {
   });
 }
 
-async function updateHostedApplePass(member: Member) {
-  const { pool } = await import("@/server/db");
-  const result = await pool.query<{ wallet_apple_serial: string | null }>("SELECT wallet_apple_serial FROM members WHERE id = $1", [member.id]);
-  const passId = result.rows[0]?.wallet_apple_serial;
-  if (!passId) return;
-  const templateId = encodeURIComponent(process.env.PASSNINJA_APPLE_TEMPLATE_ID!);
-  await passNinjaRequest(`/passes/${templateId}/${encodeURIComponent(passId)}`, {
-    method: "PATCH",
-    body: JSON.stringify({ pass: passNinjaFields(member) }),
-  });
-}
-
 async function updateApplePass(member: Member) {
-  const privateKeyPem = process.env.APPLE_APNS_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if ((!process.env.APPLE_APNS_KEY_PATH && !privateKeyPem) || !process.env.APPLE_APNS_KEY_ID) return;
-  const { pool } = await import("@/server/db");
-  const result = await pool.query<{ device_library_identifier: string; push_token: string }>("SELECT device_library_identifier, push_token FROM apple_wallet_devices WHERE pass_serial = $1", [member.id]);
-  if (!result.rows.length) return;
-  const keyPem = privateKeyPem ?? await readFile(process.env.APPLE_APNS_KEY_PATH!, "utf8");
-  const key = await importPKCS8(keyPem, "ES256");
-  const bearer = await new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: process.env.APPLE_APNS_KEY_ID! }).setIssuer(process.env.APPLE_TEAM_ID!).setIssuedAt().sign(key);
-  const session = connect("https://api.push.apple.com");
-  try {
-    await new Promise<void>((resolve, reject) => {
-      session.once("connect", resolve);
-      session.once("error", reject);
-    });
-    await Promise.all(result.rows.map(({ device_library_identifier, push_token }) => new Promise<void>((resolve, reject) => {
-      const request = session.request({
-        ":method": "POST",
-        ":path": `/3/device/${push_token}`,
-        authorization: `bearer ${bearer}`,
-        "apns-topic": process.env.APPLE_PASS_TYPE_ID!,
-        "apns-push-type": "background",
-        "apns-priority": "5",
-        "content-type": "application/json",
-      });
-      request.on("response", (headers) => {
-        const status = Number(headers[":status"] ?? 0);
-        request.on("data", () => undefined);
-        request.on("end", async () => {
-          if (status >= 200 && status < 300) return resolve();
-          if (status === 410) await pool.query("DELETE FROM apple_wallet_devices WHERE device_library_identifier = $1 AND pass_serial = $2", [device_library_identifier, member.id]);
-          reject(new Error(`APNs returned ${status}`));
-        });
-      });
-      request.on("error", reject);
-      request.end(JSON.stringify({ aps: {} }));
-    })));
-  } finally {
-    session.close();
-  }
+  const devices = await pool.query<{ push_token: string }>("SELECT DISTINCT push_token FROM apple_wallet_devices WHERE pass_serial = $1", [member.id]);
+  if (!devices.rowCount) return;
+  const gone = await sendApns("https://api.push.apple.com", devices.rows.map((device) => device.push_token), {
+    topic: process.env.APPLE_PASS_TYPE_ID!, type: "background", priority: "5", payload: { aps: {} },
+  });
+  if (gone.length) await pool.query("DELETE FROM apple_wallet_devices WHERE pass_serial = $1 AND push_token = ANY($2)", [member.id, gone]);
 }
 
 async function updateGooglePass(member: Member) {
-  const auth = googleAuth();
-  const wallet = google.walletobjects({ version: "v1", auth });
-  const { objectId } = googleIds(member);
-  await wallet.loyaltyobject.patch({ resourceId: objectId, requestBody: { loyaltyPoints: { label: "CAFÉS", balance: { string: `${member.balance}/${REWARD_STAMPS}` } }, notifyPreference: "NOTIFY_ON_UPDATE" } });
+  const wallet = google.walletobjects({ version: "v1", auth: googleAuth() });
+  try {
+    await wallet.loyaltyobject.patch(
+      { resourceId: googleIds(member).objectId, requestBody: { loyaltyPoints: { label: "CAFÉS", balance: { string: `${member.balance}/${REWARD_STAMPS}` } }, notifyPreference: "NOTIFY_ON_UPDATE" } },
+      { timeout: 15_000 },
+    );
+  } catch (error) {
+    // The customer never saved this card to Google Wallet, so there is nothing to update.
+    if (Number((error as { status?: number; code?: number }).status ?? (error as { code?: number }).code) !== 404) throw error;
+  }
 }
