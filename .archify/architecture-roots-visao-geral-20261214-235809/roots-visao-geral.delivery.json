@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9e079cd2-acdd-47da-a1bf-7090e1f87085",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/franciscobruno/Documents/ChatGPT/tap-and-go-next-security-16.5.1/.archify/architecture-roots-visao-geral-20261214-235809/candidate.json",
+  "output": "/Users/franciscobruno/Documents/ChatGPT/tap-and-go-next-security-16.5.1/.archify/architecture-roots-visao-geral-20261214-235809/roots-visao-geral.html",
+  "specification": {
+    "sha256": "9da1dea4aafdecb8b0fa58edbce773ac924cc37b8bcc42448bd20ed7b95d2e48",
+    "bytes": 5512
+  },
+  "artifact": {
+    "sha256": "5703bad1df5e2fa60b06a9699bcfe5022f7b117f4fe286a86566ea3fbcbaad85",
+    "bytes": 956338
+  }
+}

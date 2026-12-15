@@ -1,0 +1,423 @@
+{
+ "schema_version": 1,
+ "diagram_type": "erd",
+ "meta": {
+  "title": "Roots Café Club: modelo de dados",
+  "locale": "pt-BR",
+  "quality_profile": "showcase",
+  "output": ".archify/erd-roots-modelo-de-dados-20261214-235809/roots-modelo-de-dados.html"
+ },
+ "layout": {
+  "mode": "grid"
+ },
+ "entities": [
+  {
+   "id": "customer_accounts",
+   "label": "customer_accounts",
+   "tag": "contas",
+   "row": 0,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "key": "pk"
+    },
+    {
+     "name": "first_name",
+     "type": "text"
+    },
+    {
+     "name": "last_name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "type": "text"
+    },
+    {
+     "name": "email",
+     "type": "text",
+     "key": "uk"
+    },
+    {
+     "name": "phone",
+     "type": "text",
+     "key": "uk"
+    },
+    {
+     "name": "password_hash",
+     "type": "text"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "members",
+   "label": "members",
+   "tag": "cartão",
+   "row": 0,
+   "col": 1,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "key": "pk"
+    },
+    {
+     "name": "account_id",
+     "type": "uuid",
+     "key": [
+      "fk",
+      "uk"
+     ],
+     "references": "customer_accounts.id"
+    },
+    {
+     "name": "member_code",
+     "type": "text",
+     "key": "uk"
+    },
+    {
+     "name": "wallet_apple_serial",
+     "type": "text",
+     "key": "uk"
+    },
+    {
+     "name": "location_opt_in",
+     "type": "boolean"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    },
+    {
+     "name": "updated_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "apple_wallet_devices",
+   "label": "apple_wallet_devices",
+   "tag": "aparelhos",
+   "row": 0,
+   "col": 2,
+   "attributes": [
+    {
+     "name": "device_library_identifier",
+     "type": "text",
+     "key": "pk"
+    },
+    {
+     "name": "pass_serial",
+     "type": "uuid",
+     "key": [
+      "pk",
+      "fk"
+     ],
+     "references": "members.id"
+    },
+    {
+     "name": "push_token",
+     "type": "text"
+    },
+    {
+     "name": "pass_type_identifier",
+     "type": "text"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "customer_push_devices",
+   "label": "customer_push_devices",
+   "tag": "aparelhos",
+   "row": 1,
+   "col": 2,
+   "attributes": [
+    {
+     "name": "member_id",
+     "type": "uuid",
+     "key": [
+      "pk",
+      "fk"
+     ],
+     "references": "members.id"
+    },
+    {
+     "name": "device_token",
+     "type": "text",
+     "key": "pk"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "loyalty_events",
+   "label": "loyalty_events",
+   "tag": "livro-razão",
+   "row": 1,
+   "col": 1,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "key": "pk"
+    },
+    {
+     "name": "member_id",
+     "type": "uuid",
+     "key": "fk",
+     "references": "members.id"
+    },
+    {
+     "name": "staff_id",
+     "type": "uuid",
+     "key": "fk",
+     "references": "staff.id"
+    },
+    {
+     "name": "event_type",
+     "type": "text"
+    },
+    {
+     "name": "stamps_delta",
+     "type": "integer"
+    },
+    {
+     "name": "note",
+     "type": "text"
+    },
+    {
+     "name": "idempotency_key",
+     "type": "text",
+     "key": "uk"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "staff",
+   "label": "staff",
+   "tag": "equipe",
+   "row": 1,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "key": "pk"
+    },
+    {
+     "name": "email",
+     "type": "text",
+     "key": "uk"
+    },
+    {
+     "name": "password_hash",
+     "type": "text"
+    },
+    {
+     "name": "active",
+     "type": "boolean"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "promotions",
+   "label": "promotions",
+   "tag": "equipe",
+   "row": 2,
+   "col": 0,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "key": "pk"
+    },
+    {
+     "name": "title",
+     "type": "text"
+    },
+    {
+     "name": "message",
+     "type": "text"
+    },
+    {
+     "name": "starts_at",
+     "type": "timestamptz"
+    },
+    {
+     "name": "ends_at",
+     "type": "timestamptz"
+    },
+    {
+     "name": "active",
+     "type": "boolean"
+    },
+    {
+     "name": "created_by",
+     "type": "uuid",
+     "key": "fk",
+     "references": "staff.id"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "wallet_sync_queue",
+   "label": "wallet_sync_queue",
+   "tag": "fila",
+   "row": 2,
+   "col": 1,
+   "attributes": [
+    {
+     "name": "member_id",
+     "type": "uuid",
+     "key": [
+      "pk",
+      "fk"
+     ],
+     "references": "members.id"
+    },
+    {
+     "name": "version",
+     "type": "integer"
+    },
+    {
+     "name": "attempts",
+     "type": "integer"
+    },
+    {
+     "name": "next_attempt_at",
+     "type": "timestamptz"
+    },
+    {
+     "name": "locked_until",
+     "type": "timestamptz"
+    }
+   ]
+  },
+  {
+   "id": "login_attempts",
+   "label": "login_attempts",
+   "tag": "segurança",
+   "row": 2,
+   "col": 2,
+   "attributes": [
+    {
+     "name": "key",
+     "type": "text",
+     "key": "pk"
+    },
+    {
+     "name": "attempts",
+     "type": "integer"
+    },
+    {
+     "name": "window_started_at",
+     "type": "timestamptz"
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "id": "r1",
+   "from": "members",
+   "to": "customer_accounts",
+   "fromCardinality": "one",
+   "fromOptional": true,
+   "toCardinality": "one",
+   "toOptional": true
+  },
+  {
+   "id": "r2",
+   "from": "loyalty_events",
+   "to": "members",
+   "fromCardinality": "many",
+   "fromOptional": true,
+   "toCardinality": "one"
+  },
+  {
+   "id": "r3",
+   "from": "loyalty_events",
+   "to": "staff",
+   "fromCardinality": "many",
+   "fromOptional": true,
+   "toCardinality": "one",
+   "toOptional": true
+  },
+  {
+   "id": "r4",
+   "from": "apple_wallet_devices",
+   "to": "members",
+   "fromCardinality": "many",
+   "fromOptional": true,
+   "toCardinality": "one"
+  },
+  {
+   "id": "r5",
+   "from": "customer_push_devices",
+   "to": "members",
+   "fromCardinality": "many",
+   "fromOptional": true,
+   "toCardinality": "one"
+  },
+  {
+   "id": "r6",
+   "from": "promotions",
+   "to": "staff",
+   "fromCardinality": "many",
+   "fromOptional": true,
+   "toCardinality": "one",
+   "toOptional": true
+  },
+  {
+   "id": "r7",
+   "from": "wallet_sync_queue",
+   "to": "members",
+   "fromCardinality": "one",
+   "fromOptional": true,
+   "toCardinality": "one"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Saldo",
+   "items": [
+    "Não há coluna de saldo: ele é a soma de stamps_delta.",
+    "Cada evento é compra, resgate ou ajuste."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Lacunas",
+   "items": [
+    "Nada no banco impede UPDATE ou DELETE em loyalty_events.",
+    "login_attempts guarda só o hash da conta e do endereço."
+   ]
+  }
+ ]
+}

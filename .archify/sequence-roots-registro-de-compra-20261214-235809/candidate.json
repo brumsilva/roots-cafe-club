@@ -1,0 +1,227 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Registro de compra",
+  "legend": {
+   "entries": {
+    "default": {
+     "label": "Chamada"
+    },
+    "emphasis": {
+     "label": "Caminho principal"
+    },
+    "security": {
+     "label": "Autenticação"
+    },
+    "return": {
+     "label": "Resposta"
+    }
+   }
+  },
+  "locale": "pt-BR",
+  "quality_profile": "showcase",
+  "output": ".archify/sequence-roots-registro-de-compra-20261214-235809/roots-registro-de-compra.html"
+ },
+ "participants": [
+  {
+   "id": "staff",
+   "type": "frontend",
+   "label": "App da equipe",
+   "sublabel": "web ou iOS"
+  },
+  {
+   "id": "route",
+   "type": "backend",
+   "label": "Rota purchase",
+   "sublabel": "POST"
+  },
+  {
+   "id": "sess",
+   "type": "security",
+   "label": "Sessão",
+   "sublabel": "JWT"
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "Supabase",
+   "sublabel": "via loyalty.ts"
+  },
+  {
+   "id": "wal",
+   "type": "external",
+   "label": "Wallet",
+   "sublabel": "provedor ativo"
+  },
+  {
+   "id": "apns",
+   "type": "external",
+   "label": "APNs",
+   "sublabel": "push do app"
+  }
+ ],
+ "segments": [
+  {
+   "from": 150,
+   "to": 262,
+   "label": "Autorização"
+  },
+  {
+   "from": 276,
+   "to": 470,
+   "label": "Transação"
+  },
+  {
+   "from": 484,
+   "to": 700,
+   "label": "Depois da resposta"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "staff",
+   "to": "route",
+   "y": 170,
+   "label": "código e quantidade",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m2",
+   "from": "route",
+   "to": "sess",
+   "y": 206,
+   "label": "valida cookie",
+   "variant": "security"
+  },
+  {
+   "id": "m3",
+   "from": "sess",
+   "to": "route",
+   "y": 240,
+   "label": "id da equipe",
+   "variant": "return"
+  },
+  {
+   "id": "m4",
+   "from": "route",
+   "to": "db",
+   "y": 300,
+   "label": "trava o cartão (FOR UPDATE)",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m5",
+   "from": "route",
+   "to": "db",
+   "y": 336,
+   "label": "confere a chave de idempotência"
+  },
+  {
+   "id": "m6",
+   "from": "route",
+   "to": "db",
+   "y": 372,
+   "label": "insere evento e enfileira a Wallet",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m7",
+   "from": "db",
+   "to": "route",
+   "y": 420,
+   "label": "commit e saldo",
+   "variant": "return"
+  },
+  {
+   "id": "m12",
+   "from": "route",
+   "to": "staff",
+   "y": 456,
+   "label": "saldo e recompensa",
+   "variant": "return"
+  },
+  {
+   "id": "m8",
+   "from": "route",
+   "to": "wal",
+   "y": 520,
+   "label": "atualiza o passe da fila"
+  },
+  {
+   "id": "m9",
+   "from": "wal",
+   "to": "route",
+   "y": 560,
+   "label": "ok remove; falha tenta depois",
+   "variant": "return"
+  },
+  {
+   "id": "m10",
+   "from": "route",
+   "to": "apns",
+   "y": 610,
+   "label": "avisa, se o evento é novo"
+  },
+  {
+   "id": "m11",
+   "from": "apns",
+   "to": "route",
+   "y": 650,
+   "label": "melhor esforço, com timeout",
+   "variant": "return"
+  }
+ ],
+ "activations": [
+  {
+   "participant": "route",
+   "from": 170,
+   "to": 656,
+   "type": "backend"
+  },
+  {
+   "participant": "sess",
+   "from": 200,
+   "to": 246,
+   "type": "security"
+  },
+  {
+   "participant": "db",
+   "from": 294,
+   "to": 426,
+   "type": "database"
+  },
+  {
+   "participant": "wal",
+   "from": 514,
+   "to": 566,
+   "type": "external"
+  },
+  {
+   "participant": "apns",
+   "from": 604,
+   "to": 656,
+   "type": "external"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "No balcão",
+   "items": [
+    "A equipe recebe o saldo logo após o commit.",
+    "Repetir com a mesma chave não duplica os selos."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Depois da resposta",
+   "items": [
+    "A fila guarda um pedido por cartão e envia sempre o saldo atual.",
+    "Falhas tentam de novo com espera crescente, até 10 vezes.",
+    "Novas tentativas rodam a cada ação da equipe ou ao abrir o painel."
+   ]
+  }
+ ]
+}

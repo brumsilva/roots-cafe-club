@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c248feb7-fde2-420c-8f12-a5685b57f22a",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/Users/franciscobruno/Documents/ChatGPT/tap-and-go-next-security-16.5.1/.archify/erd-roots-modelo-de-dados-20261214-235809/candidate.json",
+  "output": "/Users/franciscobruno/Documents/ChatGPT/tap-and-go-next-security-16.5.1/.archify/erd-roots-modelo-de-dados-20261214-235809/roots-modelo-de-dados.html",
+  "specification": {
+    "sha256": "06c2480bc3d2826f5ee2d619b78d815be3bc625b277f2b45cfe96ae1222b6884",
+    "bytes": 7031
+  },
+  "artifact": {
+    "sha256": "750e051cf923a98ce50354d6df5658f6901a8b2bdf0751d2a969b0c1d3de9e4d",
+    "bytes": 976179
+  }
+}

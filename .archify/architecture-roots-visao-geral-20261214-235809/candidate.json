@@ -1,0 +1,350 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Roots Café Club: arquitetura atual",
+  "legend": {
+   "entries": {
+    "frontend": {
+     "label": "Aplicativo"
+    },
+    "backend": {
+     "label": "Módulo do servidor"
+    },
+    "database": {
+     "label": "Banco de dados"
+    },
+    "security": {
+     "label": "Autenticação"
+    },
+    "external": {
+     "label": "Serviço ou aparelho externo"
+    }
+   }
+  },
+  "locale": "pt-BR",
+  "quality_profile": "showcase",
+  "output": ".archify/architecture-roots-visao-geral-20261214-235809/roots-visao-geral.html"
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "web",
+   "type": "frontend",
+   "label": "App web",
+   "sublabel": "cliente e equipe",
+   "pos": [
+    64,
+    140
+   ],
+   "size": [
+    128,
+    64
+   ]
+  },
+  {
+   "id": "ios",
+   "type": "frontend",
+   "label": "App iOS",
+   "sublabel": "SwiftUI, cliente e equipe",
+   "pos": [
+    40,
+    270
+   ],
+   "size": [
+    176,
+    64
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "Rotas HTTP",
+   "sublabel": "/api/customer, staff, wallet",
+   "pos": [
+    322,
+    200
+   ],
+   "size": [
+    196,
+    64
+   ]
+  },
+  {
+   "id": "session",
+   "type": "security",
+   "label": "Sessões JWT",
+   "sublabel": "papel verificado",
+   "pos": [
+    349,
+    50
+   ],
+   "size": [
+    142,
+    64
+   ]
+  },
+  {
+   "id": "core",
+   "type": "backend",
+   "label": "Regras de fidelidade",
+   "sublabel": "compra, resgate, ajuste",
+   "pos": [
+    638,
+    200
+   ],
+   "size": [
+    204,
+    64
+   ]
+  },
+  {
+   "id": "wallet",
+   "type": "backend",
+   "label": "Integração Wallet",
+   "sublabel": "emite e atualiza passes",
+   "pos": [
+    654,
+    370
+   ],
+   "size": [
+    172,
+    64
+   ]
+  },
+  {
+   "id": "push",
+   "type": "backend",
+   "label": "Push do app",
+   "sublabel": "aviso de novo selo",
+   "pos": [
+    352,
+    370
+   ],
+   "size": [
+    136,
+    64
+   ]
+  },
+  {
+   "id": "passkit",
+   "type": "backend",
+   "label": "Serviço PassKit",
+   "sublabel": "/api/apple/v1",
+   "pos": [
+    662,
+    530
+   ],
+   "size": [
+    156,
+    64
+   ]
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "Supabase",
+   "sublabel": "PostgreSQL, 9 tabelas",
+   "pos": [
+    968,
+    200
+   ],
+   "size": [
+    164,
+    64
+   ]
+  },
+  {
+   "id": "hosted",
+   "type": "external",
+   "label": "PassEntry",
+   "sublabel": "passes hospedados",
+   "pos": [
+    975,
+    320
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "google",
+   "type": "external",
+   "label": "Google Wallet",
+   "sublabel": "API de fidelidade",
+   "pos": [
+    975,
+    430
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "apns",
+   "type": "external",
+   "label": "APNs",
+   "sublabel": "HTTP/2 da Apple",
+   "pos": [
+    357,
+    710
+   ],
+   "size": [
+    128,
+    64
+   ]
+  },
+  {
+   "id": "phone",
+   "type": "external",
+   "label": "Apple Wallet",
+   "sublabel": "no iPhone do cliente",
+   "pos": [
+    668,
+    710
+   ],
+   "size": [
+    144,
+    64
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Um único processo Next.js",
+   "wraps": [
+    "api",
+    "session",
+    "core",
+    "wallet",
+    "push",
+    "passkit"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "web-api",
+   "from": "web",
+   "to": "api",
+   "label": "JSON",
+   "variant": "emphasis"
+  },
+  {
+   "id": "ios-api",
+   "from": "ios",
+   "to": "api",
+   "label": "JSON",
+   "variant": "emphasis"
+  },
+  {
+   "id": "api-session",
+   "from": "api",
+   "to": "session",
+   "label": "valida",
+   "variant": "security"
+  },
+  {
+   "id": "api-core",
+   "from": "api",
+   "to": "core",
+   "label": "operação",
+   "variant": "emphasis"
+  },
+  {
+   "id": "core-db",
+   "from": "core",
+   "to": "db",
+   "label": "SQL",
+   "variant": "emphasis"
+  },
+  {
+   "id": "api-wallet",
+   "from": "api",
+   "to": "wallet",
+   "label": "depois da resposta"
+  },
+  {
+   "id": "api-push",
+   "from": "api",
+   "to": "push",
+   "label": "avisa"
+  },
+  {
+   "id": "wallet-hosted",
+   "from": "wallet",
+   "to": "hosted",
+   "label": "se configurado"
+  },
+  {
+   "id": "wallet-google",
+   "from": "wallet",
+   "to": "google",
+   "label": "se configurado"
+  },
+  {
+   "id": "wallet-apns",
+   "from": "wallet",
+   "to": "apns",
+   "label": "passe mudou"
+  },
+  {
+   "id": "push-apns",
+   "from": "push",
+   "to": "apns",
+   "label": "alerta"
+  },
+  {
+   "id": "apns-phone",
+   "from": "apns",
+   "to": "phone",
+   "label": "acorda"
+  },
+  {
+   "id": "phone-passkit",
+   "from": "phone",
+   "to": "passkit",
+   "label": "pede passe"
+  },
+  {
+   "id": "passkit-wallet",
+   "from": "passkit",
+   "to": "wallet",
+   "label": "gera .pkpass"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Como ler",
+   "items": [
+    "Os módulos do servidor são arquivos do mesmo processo; a fila da Wallet é uma tabela no banco.",
+    "Wallet, Push, PassKit e algumas rotas também consultam o Supabase; essas linhas foram omitidas.",
+    "O APNs também entrega ao app iOS o alerta de novo selo."
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Proteções",
+   "items": [
+    "Wallet só para o dono do cartão, com login.",
+    "Limite de tentativas no login e no cadastro.",
+    "Equipe desativada perde o acesso na hora."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Banco de dados",
+   "items": [
+    "O Supabase é só o banco; o login continua no app.",
+    "O schema vem de supabase/migrations.",
+    "As chaves públicas do Supabase não leem as tabelas."
+   ]
+  }
+ ]
+}
