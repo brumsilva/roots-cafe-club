@@ -9,15 +9,15 @@ const schema = z.object({ id: z.string().uuid() });
 
 export async function POST(request: Request) {
   const session = await getCustomerSession();
-  if (!session) return NextResponse.json({ error: "Entre na sua conta para adicionar o cartão." }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "Sign in to add your card." }, { status: 401 });
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Cartão inválido." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Invalid card." }, { status: 400 });
   const member = (await getCustomerProfile(session.id))?.member;
-  if (!member || member.id !== parsed.data.id) return NextResponse.json({ error: "Cartão não encontrado." }, { status: 404 });
+  if (!member || member.id !== parsed.data.id) return NextResponse.json({ error: "Card not found." }, { status: 404 });
   try {
     return NextResponse.json({ url: await makeGoogleSaveUrl(member) });
   } catch (error) {
     console.error("Google Wallet pass creation failed", error);
-    return NextResponse.json({ error: "Não foi possível criar o cartão Google Wallet. Confira as credenciais e a publicação do emissor." }, { status: 503 });
+    return NextResponse.json({ error: "Wallet isn’t set up for this shop yet. This card and its QR already work at the counter." }, { status: 503 });
   }
 }

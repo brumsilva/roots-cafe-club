@@ -1,49 +1,80 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Mascot, Meter, Stamp } from "@/components/brand";
+import { SiteHeader } from "@/components/site-header";
+import { WalletButtons } from "@/components/wallet-buttons";
 
 type Promotion = { id: string; title: string; message: string };
-type CardData = { id: string; member_code: string; balance: number; rewardStamps: number };
+type Program = { id: string; name: string; reward: string; stampsRequired: number; balance: number; ready: number; progress: number };
+type CardData = { id: string; member_code: string; first_name: string | null; programs: Program[] };
 
 export function MemberWalletCard({ code }: { code: string }) {
   const [member, setMember] = useState<CardData | null>(null);
   const [wallets, setWallets] = useState({ apple: false, google: false });
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [error, setError] = useState("");
+
   useEffect(() => {
     Promise.all([fetch(`/api/members/${encodeURIComponent(code)}`).then((r) => r.json()), fetch("/api/wallet/status").then((r) => r.json())])
       .then(([data, available]) => { if (data.error) setError(data.error); else setMember(data); setWallets(available); })
-      .catch(() => setError("Não foi possível carregar seu cartão."));
-    // Promotions are extra content: the card still works without them.
+      .catch(() => setError("No connection. Your card will show up when you’re back online."));
+    // Offers are extra content: the card still works without them.
     fetch("/api/customer/promotions").then((r) => r.ok ? r.json() : { promotions: [] }).then((data) => setPromotions(data.promotions)).catch(() => undefined);
   }, [code]);
-  async function addGoogle() {
-    if (!member) return;
-    const response = await fetch("/api/wallet/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: member.id }) });
-    const data = await response.json();
-    if (response.ok) window.location.assign(data.url); else setError(data.error);
+
+  async function signOut() {
+    await fetch("/api/customer/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.replace("/");
   }
-  if (error) return <section className="panel"><h1>Cartão indisponível</h1><p className="error">{error}</p><Link className="button button-primary" href="/join">Criar cartão</Link></section>;
-  if (!member) return <div className="loading">Abrindo seu cartão…</div>;
-  const ready = member.balance >= member.rewardStamps;
-  const progress = ready ? 10 : member.balance;
-  return <section className="card-page">
-    <Link className="brand" href="/" style={{ marginBottom: 23 }}><span className="brand-mark">R</span><span>ROOTS <span style={{ fontWeight: 500, letterSpacing: 0 }}>· clube do café</span></span></Link>
-    <div className="wallet-card">
-      <div className="wallet-card-head"><span>ROOTS · CAFÉ CLUB</span><span style={{ fontSize: 15, fontWeight: 800 }}>R</span></div>
-      <h2>Seu ritual favorito.</h2><p>Um selo por café elegível.</p>
-      <div className="card-progress">{Array.from({ length: 10 }, (_, i) => <span className={`card-stamp ${i < progress ? "filled" : ""}`} key={i}>{i < progress ? "✦" : "·"}</span>)}</div>
-      <div className="card-footer"><span>{ready ? "RECOMPENSA DISPONÍVEL" : "CAFÉS ATÉ O PRÓXIMO GRÁTIS"}</span><b>{ready ? "✓" : `${progress} / ${member.rewardStamps}`}</b></div>
+
+  const header = <SiteHeader>
+    {member && <Link className="brm-btn brm-btn-ghost brm-btn-md" href="/account">Your details</Link>}
+    <button type="button" className="brm-btn brm-btn-ghost brm-btn-md" onClick={signOut}>Sign out</button>
+  </SiteHeader>;
+
+  if (error) return <main className="web">{header}
+    <div className="brm-empty"><Mascot pose="zen" height={120} /><h1 className="brm-empty-title">Card unavailable</h1><p className="p mu">{error}</p>
+      <Link className="brm-btn brm-btn-primary brm-btn-md" href="/join?mode=signin" style={{ marginTop: 16 }}>Sign in</Link></div>
+  </main>;
+
+  if (!member) return <main className="web" aria-busy="true">{header}
+    <div className="duo" style={{ gap: 48, paddingTop: 24 }}>
+      <div className="esq" style={{ flex: "1 1 400px", maxWidth: 480, height: 520, borderRadius: 28 }} />
+      <div style={{ flex: "1 1 400px", display: "flex", flexDirection: "column", gap: 16 }}><div className="esq" style={{ height: 40, width: 220 }} /><div className="esq" style={{ height: 110 }} /><div className="esq" style={{ height: 110 }} /></div>
     </div>
-    <div className="qr-wrap"><Image src={`/api/members/${encodeURIComponent(code)}/qr`} alt="QR do cartão de fidelidade" width={84} height={84} unoptimized/><div><b>Mostre no caixa</b>O funcionário escaneia este código depois da compra.</div></div>
-    {promotions.length > 0 && <section className="promotions" aria-label="Promoções">{promotions.map((promotion) => <div className="promotion" key={promotion.id}><b>{promotion.title}</b>{promotion.message}</div>)}</section>}
-    <div className="panel-actions">
-      {wallets.apple && <a className="button button-primary" href={`/api/wallet/apple/${member.id}`}>Adicionar ao Apple Wallet</a>}
-      {wallets.google && <button className="button button-secondary" onClick={addGoogle}>Adicionar ao Google Wallet</button>}
+    <p className="sr-only" role="status">Opening your card…</p>
+  </main>;
+
+  const [main, ...others] = member.programs;
+  return <main className="web">{header}
+    <div className="duo" style={{ gap: 48, paddingTop: 24 }}>
+      <section className="berry-card" aria-label={`${main.name} card`}>
+        <div className="qr-box">
+          <Image src={`/api/members/${encodeURIComponent(code)}/qr`} alt="Your card’s QR code" width={220} height={220} unoptimized priority />
+          <p className="sm">Pay first, then show this code.</p>
+        </div>
+        <div className="topo"><h1 className="st">{main.name} club</h1><span className="sm num">{main.ready > 0 ? `${main.ready} ready · ${main.progress} of ${main.stampsRequired}` : `${main.progress} of ${main.stampsRequired}`}</span></div>
+        <div className="stamps" role="img" aria-label={`${main.progress} of ${main.stampsRequired} stamps`}>
+          {Array.from({ length: main.stampsRequired }, (_, i) => <Stamp key={i} filled={i < main.progress} number={i + 1} />)}
+        </div>
+        {main.ready > 0 && <p className="nota st">{main.reward}. Ask at the counter.</p>}
+      </section>
+      <div style={{ flex: "1 1 400px", display: "flex", flexDirection: "column", gap: 28 }}>
+        <h2 className="dm">{member.first_name ? `Hi, ${member.first_name}` : "Your card"}</h2>
+        <div className="field-stack" style={{ gap: 12 }}>
+          {others.map((program) => <div className="card field-stack" style={{ gap: 10 }} key={program.id}>
+            <div className="topo"><h3 className="st">{program.name}</h3><span className="sm num">{program.progress} of {program.stampsRequired}</span></div>
+            <Meter value={program.progress} max={program.stampsRequired} label={`${program.progress} of ${program.stampsRequired}`} />
+            <p className="sm mu">{program.ready > 0 ? <b style={{ color: "var(--ink)" }}>{program.ready} ready: {program.reward}</b> : program.reward}</p>
+          </div>)}
+        </div>
+        {promotions.map((promotion) => <article className="nota" key={promotion.id}><h3 className="st">{promotion.title}</h3><p className="p">{promotion.message}</p></article>)}
+        <WalletButtons memberId={member.id} wallets={wallets} />
+        <p className="sm mu">No app needed. This page always shows your latest stamps.</p>
+      </div>
     </div>
-    {!wallets.apple && !wallets.google && <div className="notice">As carteiras digitais ainda não estão configuradas. Apple Wallet pode ser ativada com certificado próprio ou um provedor hospedado. Este cartão e seu QR já podem ser usados no caixa.</div>}
-    <p className="fine-print">A cada {member.rewardStamps} cafés elegíveis, um café padrão. Bebidas premium e extras não fazem parte da recompensa.</p>
-  </section>;
+  </main>;
 }

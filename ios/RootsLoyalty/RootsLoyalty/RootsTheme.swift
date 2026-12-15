@@ -1,21 +1,29 @@
 import SwiftUI
 
+/// Bramble palette (see docs/design-system.md). The old names stay so existing views compile;
+/// each now points at its Bramble equivalent.
 enum RootsTheme {
-    static let plum = Color(red: 0.329, green: 0.157, blue: 0.373)
-    static let plumLight = Color(red: 0.439, green: 0.271, blue: 0.475)
-    static let cream = Color(red: 0.965, green: 0.945, blue: 0.910)
-    static let paper = Color(red: 1.000, green: 0.992, blue: 0.984)
-    static let peach = Color(red: 0.941, green: 0.694, blue: 0.518)
-    static let coral = Color(red: 0.910, green: 0.631, blue: 0.561)
-    static let lilac = Color(red: 0.933, green: 0.898, blue: 0.937)
-    static let ink = Color(red: 0.204, green: 0.173, blue: 0.212)
-    static let muted = Color(red: 0.510, green: 0.478, blue: 0.514)
+    static let berry = Color(red: 0.396, green: 0.220, blue: 0.439)        // #653870
+    static let surface = Color(red: 0.988, green: 0.957, blue: 0.886)      // #fcf4e2
+    static let surfaceRaised = Color(red: 1.000, green: 0.980, blue: 0.941) // #fffaf0
+    static let line = Color(red: 0.902, green: 0.851, blue: 0.765)         // #e6d9c3
+    static let berrySoft = Color(red: 0.898, green: 0.776, blue: 0.804)    // #e5c6cd
+    static let blush = Color(red: 0.957, green: 0.776, blue: 0.808)        // #f4c6ce
+    static let terracotta = Color(red: 0.906, green: 0.580, blue: 0.451)   // #e79473
+    static let mauve = Color(red: 0.706, green: 0.486, blue: 0.596)        // #b47c98
 
-    static let cardGradient = LinearGradient(
-        colors: [plumLight, plum],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    static let plum = berry
+    static let plumLight = berry
+    static let cream = surface
+    static let paper = surfaceRaised
+    static let peach = Color(red: 0.957, green: 0.757, blue: 0.616)        // #f4c19d
+    static let coral = terracotta
+    static let lilac = berrySoft
+    static let ink = Color(red: 0.157, green: 0.149, blue: 0.153)          // #282627
+    static let muted = Color(red: 0.369, green: 0.329, blue: 0.349)        // #5e5459
+
+    /// Bramble cards are flat berry; kept as a gradient type so callers need no change.
+    static let cardGradient = LinearGradient(colors: [berry, berry], startPoint: .top, endPoint: .bottom)
 }
 
 struct RootsMark: View {
@@ -62,7 +70,7 @@ struct StampProgress: View {
                 }
                 .frame(width: compact ? 34 : 42, height: compact ? 34 : 42)
                 .frame(maxWidth: .infinity)
-                .accessibilityLabel(isEarned ? "Selo \(index + 1) recebido" : "Selo \(index + 1) por receber")
+                .accessibilityLabel(isEarned ? "Stamp \(index + 1), collected" : "Stamp \(index + 1), to go")
             }
         }
         .accessibilityElement(children: .contain)
@@ -124,7 +132,7 @@ struct RootsAuthHero: View {
                     }
                 }
                 Spacer(minLength: 30)
-                Text("ROOTS · CLUBE DO CAFÉ")
+                Text("ROOTS · DUBLIN")
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .tracking(1.8)
                     .foregroundStyle(RootsTheme.peach)
@@ -157,9 +165,11 @@ struct BrandButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 15, weight: .bold, design: .rounded))
-            .foregroundStyle(prominent ? .white : RootsTheme.plum)
+            .foregroundStyle(prominent ? RootsTheme.surface : RootsTheme.plum)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(prominent ? RootsTheme.plum : RootsTheme.lilac, in: Capsule())
+            .background(Capsule().fill(RootsTheme.ink).offset(y: prominent && !configuration.isPressed ? 4 : 0))
+            .offset(y: configuration.isPressed ? 2 : 0)
             .opacity(configuration.isPressed ? 0.82 : 1)
             .scaleEffect(configuration.isPressed ? 0.99 : 1)
     }
@@ -172,6 +182,6 @@ struct RootsCardSurface<Content: View>: View {
         content
             .padding(18)
             .background(RootsTheme.paper, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(RootsTheme.plum.opacity(0.06), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(RootsTheme.line, lineWidth: 2))
     }
 }

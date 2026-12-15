@@ -1,28 +1,26 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
-import { REWARD_STAMPS, redeemReward } from "@/server/loyalty";
-import { getSession } from "@/server/session";
+import { idempotencyKeyOf, loyaltyError } from "@/server/api-errors";
+import { DEFAULT_PROGRAM, redeemReward } from "@/server/loyalty";
+import { requireStaff } from "@/server/session";
 import { runStampEffects } from "@/server/stamp-effects";
 
 export const runtime = "nodejs";
-const schema = z.object({ code: z.string().min(1).max(100) });
+const schema = z.object({ code: z.string().min(1).max(100), program: z.string().max(31).default(DEFAULT_PROGRAM) });
 
 export async function POST(request: Request) {
-  const staff = await getSession();
-  if (!staff) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const { staff, denied } = await requireStaff();
+  if (denied) return denied;
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "QR ou código inválido." }, { status: 400 });
-  const idempotencyKey = request.headers.get("idempotency-key") ?? undefined;
-  if (idempotencyKey && idempotencyKey.length > 100) return NextResponse.json({ error: "Chave de operação inválida." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Invalid QR or code." }, { status: 400 });
+  const { key, invalid } = idempotencyKeyOf(request);
+  if (invalid) return invalid;
   try {
-    const result = await redeemReward(parsed.data.code, staff.id, idempotencyKey);
+    const result = await redeemReward(parsed.data.code, staff.id, key, parsed.data.program);
     after(() => runStampEffects());
-    return NextResponse.json({ balance: result.balance, rewardStamps: REWARD_STAMPS, message: "Café grátis resgatado." });
+    const program = result.programs.find((candidate) => candidate.id === parsed.data.program)!;
+    return NextResponse.json({ programs: result.programs, program, balance: result.balance, rewardStamps: result.rewardStamps, message: `Redeemed: ${program.reward}.` });
   } catch (error) {
-    if (error instanceof Error && error.message === "IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "Esta operação já foi usada para outro registro. Busque o cartão novamente." }, { status: 409 });
-    if (error instanceof Error && error.message === "MEMBER_NOT_FOUND") return NextResponse.json({ error: "Cartão não encontrado." }, { status: 404 });
-    if (error instanceof Error && error.message === "REWARD_NOT_AVAILABLE") return NextResponse.json({ error: "Ainda não há uma recompensa disponível." }, { status: 409 });
-    console.error("Reward redemption failed", error);
-    return NextResponse.json({ error: "Não foi possível resgatar a recompensa." }, { status: 500 });
+    return loyaltyError(error, "Couldn’t redeem the reward.");
   }
 }

@@ -1,7 +1,16 @@
 import { apnsConfigured, sendApns } from "@/server/apns";
 import { pool } from "@/server/db";
+import type { ProgramChange } from "@/server/loyalty";
 
-export async function sendStampAddedPush(memberId: string, stamps: number, balance: number) {
+/** The line under the title: a card that just filled up comes first, otherwise the cards that moved. */
+export function stampPushBody(programs: ProgramChange[]) {
+  const filled = programs.find((program) => program.added > 0 && Math.floor(program.previousBalance / program.stampsRequired) < program.ready);
+  if (filled) return `Your ${filled.itemName} card is full: ${filled.reward}. Show your code at the counter.`;
+  const moved = programs.filter((program) => program.added > 0).map((program) => `${program.name} ${program.progress} of ${program.stampsRequired}`);
+  return `${moved.join(", ")}. Tap to see your card.`;
+}
+
+export async function sendStampAddedPush(memberId: string, stamps: number, programs: ProgramChange[]) {
   if (!apnsConfigured()) return;
   const devices = await pool.query<{ device_token: string }>(
     "SELECT device_token FROM customer_push_devices WHERE member_id = $1", [memberId],
@@ -16,8 +25,8 @@ export async function sendStampAddedPush(memberId: string, stamps: number, balan
     payload: {
       aps: {
         alert: {
-          title: stamps === 1 ? "Novo selo Roots!" : `${stamps} novos selos Roots!`,
-          body: `O seu cartão agora tem ${balance} selos. Toque para ver o progresso.`,
+          title: stamps === 1 ? "New stamp!" : `${stamps} new stamps!`,
+          body: stampPushBody(programs),
         },
         sound: "default",
         category: "ROOTS_STAMP_ADDED",

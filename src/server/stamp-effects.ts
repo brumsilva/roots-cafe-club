@@ -1,5 +1,5 @@
 import { pool } from "@/server/db";
-import { getMemberById } from "@/server/loyalty";
+import { getMemberById, type ProgramChange } from "@/server/loyalty";
 import { sendStampAddedPush } from "@/server/push-notifications";
 import { syncWalletPasses } from "@/server/wallet";
 
@@ -9,10 +9,10 @@ type Job = { member_id: string; version: number; attempts: number };
 
 // Slow external calls that run after the staff member already has the new balance.
 // The push is best effort; wallet updates stay queued until they succeed.
-export async function runStampEffects(push?: { memberId: string; stamps: number; balance: number }) {
+export async function runStampEffects(push?: { memberId: string; stamps: number; programs: ProgramChange[] }) {
   const results = await Promise.allSettled([
     processWalletQueue(),
-    push ? sendStampAddedPush(push.memberId, push.stamps, push.balance) : Promise.resolve(),
+    push ? sendStampAddedPush(push.memberId, push.stamps, push.programs) : Promise.resolve(),
   ]);
   for (const result of results) if (result.status === "rejected") console.error("Stamp side effect failed", result.reason);
 }

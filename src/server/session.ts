@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { isActiveStaff } from "@/server/loyalty";
+import { NextResponse } from "next/server";
+import { getActiveStaff, type StaffRole, type StaffUser } from "@/server/loyalty";
 import { signSessionToken, verifySessionToken, type SessionRole, type SessionUser } from "@/server/session-token";
 
 const COOKIE_NAME = "reading-room-staff";
@@ -23,9 +24,18 @@ export async function createSession(staff: SessionUser) {
   await startSession("staff", staff, COOKIE_NAME, CUSTOMER_COOKIE_NAME, STAFF_MAX_AGE);
 }
 
-export async function getSession() {
+/** The signed-in staff member, read again from the database so role changes apply at once. */
+export async function getSession(): Promise<StaffUser | null> {
   const staff = await readSession("staff", COOKIE_NAME);
-  return staff && await isActiveStaff(staff.id) ? staff : null;
+  return staff ? getActiveStaff(staff.id) : null;
+}
+
+/** For staff API routes: the staff member, or the response to send when they may not continue. */
+export async function requireStaff(roles?: StaffRole[]): Promise<{ staff: StaffUser; denied?: never } | { staff?: never; denied: NextResponse }> {
+  const staff = await getSession();
+  if (!staff) return { denied: NextResponse.json({ error: "Signed out. Sign in again." }, { status: 401 }) };
+  if (roles && !roles.includes(staff.role)) return { denied: NextResponse.json({ error: "Only a manager can do this.", role: staff.role }, { status: 403 }) };
+  return { staff };
 }
 
 export async function clearSession() {

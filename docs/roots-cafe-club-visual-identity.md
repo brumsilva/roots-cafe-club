@@ -1,5 +1,7 @@
 # Roots Café Club — identidade do passe
 
+> **Substituído para telas por [design-system.md](design-system.md) (Bramble).** Este arquivo vale só para tamanhos e regras da arte da Wallet; as cores abaixo são da identidade anterior.
+
 ## Ideia central
 
 **Uma boa pausa cria raízes.** O programa une café e leitura por meio de uma imagem própria: uma chávena repousa sobre um livro aberto, e as linhas da bebida se transformam em raízes. A identidade transfere a energia artesanal, desenhada à mão e bem-humorada das referências do board *Roots Glow Up* para o formato compacto da Wallet sem reproduzir personagens, logos ou composições existentes.

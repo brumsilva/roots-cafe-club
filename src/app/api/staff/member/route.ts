@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
-import { getMemberByCode, REWARD_STAMPS } from "@/server/loyalty";
-import { getSession } from "@/server/session";
+import { getMemberByCode } from "@/server/loyalty";
+import { requireStaff } from "@/server/session";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  if (!await getSession()) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const { denied } = await requireStaff();
+  if (denied) return denied;
   const code = new URL(request.url).searchParams.get("code")?.trim();
-  if (!code || code.length > 100) return NextResponse.json({ error: "QR ou código inválido." }, { status: 400 });
+  if (!code || code.length > 100) return NextResponse.json({ error: "Invalid QR or code." }, { status: 400 });
   const member = await getMemberByCode(code);
-  if (!member) return NextResponse.json({ error: "Cartão não encontrado." }, { status: 404 });
-  return NextResponse.json({ ...member, rewardStamps: REWARD_STAMPS });
+  if (!member) return NextResponse.json({ error: "No card with that code. Check it and scan again." }, { status: 404 });
+  // The counter greets the customer by first name and initial only; the email stays in the panel.
+  return NextResponse.json({ ...member, email: undefined, last_name: undefined, last_initial: member.last_name ? `${member.last_name.slice(0, 1)}.` : null });
 }

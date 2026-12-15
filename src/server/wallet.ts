@@ -6,7 +6,17 @@ import { PKPass } from "passkit-generator";
 import { apnsConfigured, sendApns } from "@/server/apns";
 import { pool } from "@/server/db";
 import type { Member } from "@/server/loyalty";
-import { CAFE_NAME, REWARD_STAMPS } from "@/server/loyalty";
+import { CAFE_NAME, type ProgramBalance } from "@/server/loyalty";
+
+const coffeeOf = (member: Member) => member.programs.find((program) => program.id === "coffee") ?? member.programs[0];
+const cardLine = (program: ProgramBalance) => program.ready > 0 ? `${program.ready} ready` : `${program.progress} of ${program.stampsRequired}`;
+/** A short status for the pass message: the first reward that is ready, or how far the coffee card is. */
+function walletMessage(member: Member) {
+  const ready = member.programs.find((program) => program.ready > 0);
+  if (ready) return `${CAFE_NAME}: ${ready.reward}. Show your code at the counter.`;
+  const coffee = coffeeOf(member);
+  return coffee ? `${CAFE_NAME}: ${coffee.stampsRequired - coffee.progress} ${coffee.itemName === "coffee" ? "coffees" : coffee.itemName} to your free one.` : CAFE_NAME;
+}
 
 const appleConfigured = () => Boolean(process.env.APPLE_PASS_TYPE_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_ORGANIZATION_NAME && process.env.APPLE_SIGNER_CERT_PATH && process.env.APPLE_SIGNER_KEY_PATH && process.env.APPLE_WWDR_CERT_PATH && process.env.APPLE_WEB_SERVICE_URL && apnsConfigured());
 const passEntryTemplateId = () => process.env.PASSENTRY_TEMPLATE_ID ?? process.env.PASSENTRY_APPLE_TEMPLATE_ID;
@@ -24,7 +34,7 @@ function passEntryFields(member: Member) {
   const stampField = process.env.PASSENTRY_FIELD_STAMPS ?? "stamp_field";
   return {
     barcode: { enabled: true, type: "qr", source: "custom", value: member.member_code, displayText: true },
-    [stampField]: { value: String(Math.min(member.balance, REWARD_STAMPS)) },
+    [stampField]: { value: String(Math.min(member.balance, member.rewardStamps)) },
   };
 }
 
@@ -73,7 +83,7 @@ export async function createOrUpdatePassEntryPass(member: Member) {
           method: "PATCH",
           body: JSON.stringify({
             pass: passEntryFields(member),
-            message: `Roots Café: ${Math.max(REWARD_STAMPS - member.balance, 0)} cafés até o próximo grátis.`,
+            message: walletMessage(member),
           }),
         });
         pass = { ...existing, ...updated, data: { ...existing.data, ...updated.data, attributes: { ...existing.data?.attributes, ...updated.data?.attributes } } };
@@ -106,7 +116,7 @@ async function issuePassEntryPass(member: Member) {
   const lat = Number(process.env.CAFE_LATITUDE);
   const lon = Number(process.env.CAFE_LONGITUDE);
   const locations = member.location_opt_in && Number.isFinite(lat) && Number.isFinite(lon) && process.env.CAFE_LATITUDE && process.env.CAFE_LONGITUDE
-    ? [{ name: CAFE_NAME, latitude: lat, longitude: lon, radius: 100, message: "Uma pausa para o café está por perto. Veja seu saldo no cartão." }]
+    ? [{ name: CAFE_NAME, latitude: lat, longitude: lon, radius: 100, message: "Roots is around the corner. Your card is ready." }]
     : undefined;
   return passEntryRequest(`/passes?${query}`, {
     method: "POST",
@@ -119,7 +129,18 @@ function locationPayload(optIn: boolean) {
   const lat = Number(process.env.CAFE_LATITUDE);
   const lon = Number(process.env.CAFE_LONGITUDE);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || !process.env.CAFE_LATITUDE || !process.env.CAFE_LONGITUDE) return undefined;
-  return [{ latitude: lat, longitude: lon, relevantText: `Uma pausa para o café está por perto. Veja seu saldo no cartão.` }];
+  return [{ latitude: lat, longitude: lon, relevantText: "Roots is around the corner. Your card is ready." }];
+}
+
+/** Google Wallet shows two balances; the third card goes into a text row. */
+function googlePoints(member: Member) {
+  const [first, second, ...rest] = member.programs;
+  const points = (program: ProgramBalance) => ({ label: program.name, balance: { string: cardLine(program) } });
+  return {
+    ...(first ? { loyaltyPoints: points(first) } : {}),
+    ...(second ? { secondaryLoyaltyPoints: points(second) } : {}),
+    textModulesData: rest.map((program) => ({ id: program.id, header: program.name, body: cardLine(program) })),
+  };
 }
 
 function googleLocations(optIn: boolean) {
@@ -144,20 +165,22 @@ export async function makeApplePass(member: Member) {
     passTypeIdentifier: process.env.APPLE_PASS_TYPE_ID!,
     teamIdentifier: process.env.APPLE_TEAM_ID!,
     organizationName: process.env.APPLE_ORGANIZATION_NAME!,
-    description: "Cartão de fidelidade da cafeteria",
+    description: "Roots club card",
     serialNumber: member.id,
     authenticationToken: member.member_code,
     webServiceURL: process.env.APPLE_WEB_SERVICE_URL!,
-    backgroundColor: "rgb(84, 40, 95)",
-    foregroundColor: "rgb(255, 253, 251)",
-    labelColor: "rgb(240, 177, 132)",
+    // Bramble: berry ground, cream text, peach labels.
+    backgroundColor: "rgb(101, 56, 112)",
+    foregroundColor: "rgb(252, 244, 226)",
+    labelColor: "rgb(244, 193, 157)",
     logoText: CAFE_NAME,
   });
   const locations = locationPayload(member.location_opt_in);
   if (locations) pass.setLocations(...locations);
-  pass.primaryFields.push({ key: "progress", label: "CAFÉS", value: `${member.balance} / ${REWARD_STAMPS}` });
-  pass.secondaryFields.push({ key: "next", label: "PRÓXIMO CAFÉ GRÁTIS", value: member.balance >= REWARD_STAMPS ? "Disponível para resgate" : `Faltam ${Math.max(REWARD_STAMPS - member.balance, 0)}` });
-  pass.backFields.push({ key: "terms", label: "Como funciona", value: `A cada ${REWARD_STAMPS} cafés elegíveis, ganhe um café padrão. Extras e bebidas premium são cobrados à parte.` });
+  const [first, ...others] = member.programs;
+  if (first) pass.primaryFields.push({ key: first.id, label: first.name.toUpperCase(), value: cardLine(first) });
+  for (const program of others) pass.secondaryFields.push({ key: program.id, label: program.name.toUpperCase(), value: cardLine(program) });
+  pass.backFields.push({ key: "terms", label: "How it works", value: member.programs.map((program) => `${program.stampsRequired} ${program.name.toLowerCase()}: ${program.reward}.`).join("\n") + "\nOne stamp per eligible item. Pay first, then show this code. Stamps don’t expire." });
   pass.setBarcodes({ message: member.member_code, format: "PKBarcodeFormatQR", messageEncoding: "iso-8859-1" });
   return pass.getAsBuffer();
 }
@@ -187,12 +210,12 @@ export async function makeGoogleSaveUrl(member: Member) {
       id: classId,
       issuerName: process.env.APPLE_ORGANIZATION_NAME ?? CAFE_NAME,
       programName: CAFE_NAME,
-      hexBackgroundColor: "#54285f",
+      hexBackgroundColor: "#653870",
       reviewStatus: "UNDER_REVIEW",
     };
     if (process.env.GOOGLE_WALLET_LOGO_URL) classBody.programLogo = {
       sourceUri: { uri: process.env.GOOGLE_WALLET_LOGO_URL },
-      contentDescription: { defaultValue: { language: "pt-BR", value: `Logotipo do ${CAFE_NAME}` } },
+      contentDescription: { defaultValue: { language: "en", value: `${CAFE_NAME} logo` } },
     };
     await wallet.loyaltyclass.insert({ requestBody: classBody });
   }
@@ -202,9 +225,9 @@ export async function makeGoogleSaveUrl(member: Member) {
     classId,
     state: "ACTIVE",
     accountId: member.id.replaceAll("-", "").slice(0, 20),
-    accountName: "Cliente",
-    loyaltyPoints: { label: "CAFÉS", balance: { string: `${member.balance}/${REWARD_STAMPS}` } },
-    barcode: { type: "QR_CODE", value: member.member_code, alternateText: "Mostrar ao funcionário" },
+    accountName: "Member",
+    ...googlePoints(member),
+    barcode: { type: "QR_CODE", value: member.member_code, alternateText: "Pay first, then show this code" },
     ...(googleLocations(member.location_opt_in) ? { merchantLocations: googleLocations(member.location_opt_in) } : {}),
     notifyPreference: "NOTIFY_ON_UPDATE",
   };
@@ -236,7 +259,7 @@ async function updateHostedPassEntry(member: Member) {
     method: "PATCH",
     body: JSON.stringify({
       pass: passEntryFields(member),
-      message: `Roots Café: ${Math.max(REWARD_STAMPS - member.balance, 0)} cafés até o próximo grátis.`,
+      message: walletMessage(member),
     }),
   });
 }
@@ -254,7 +277,7 @@ async function updateGooglePass(member: Member) {
   const wallet = google.walletobjects({ version: "v1", auth: googleAuth() });
   try {
     await wallet.loyaltyobject.patch(
-      { resourceId: googleIds(member).objectId, requestBody: { loyaltyPoints: { label: "CAFÉS", balance: { string: `${member.balance}/${REWARD_STAMPS}` } }, notifyPreference: "NOTIFY_ON_UPDATE" } },
+      { resourceId: googleIds(member).objectId, requestBody: { ...googlePoints(member), notifyPreference: "NOTIFY_ON_UPDATE" } },
       { timeout: 15_000 },
     );
   } catch (error) {

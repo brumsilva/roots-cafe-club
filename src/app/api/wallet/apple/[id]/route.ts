@@ -8,9 +8,9 @@ export const runtime = "nodejs";
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getCustomerSession();
-  if (!session) return NextResponse.json({ error: "Entre na sua conta para adicionar o cartão." }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "Sign in to add your card." }, { status: 401 });
   const member = (await getCustomerProfile(session.id))?.member;
-  if (!member || member.id !== id) return NextResponse.json({ error: "Cartão não encontrado." }, { status: 404 });
+  if (!member || member.id !== id) return NextResponse.json({ error: "Card not found." }, { status: 404 });
   try {
     if (walletAvailability().appleHosted) {
       const url = await createOrUpdatePassEntryPass(member);
@@ -21,6 +21,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response(new Uint8Array(pass), { headers: { "Content-Type": "application/vnd.apple.pkpass", "Content-Disposition": `attachment; filename="${member.id}.pkpass"`, "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Apple Wallet pass creation failed", error);
-    return NextResponse.json({ error: "Apple Wallet ainda não está configurada para esta cafeteria." }, { status: 503 });
+    return NextResponse.json({ error: "Wallet isn’t set up for this shop yet. This card and its QR already work at the counter." }, { status: 503 });
   }
 }

@@ -60,7 +60,7 @@ export async function limitRegistration(request: Request) {
 function tooManyAttempts(retryAfter: number) {
   const minutes = Math.ceil(retryAfter / 60);
   return NextResponse.json(
-    { error: `Muitas tentativas. Tente novamente em ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.` },
+    { error: `Too many tries. Wait ${minutes} ${minutes === 1 ? "minute" : "minutes"} and try again.` },
     { status: 429, headers: { "Retry-After": String(retryAfter) } },
   );
 }

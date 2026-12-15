@@ -1,6 +1,8 @@
 # Roots Café — piloto de fidelidade
 
-Aplicação web e iOS nativa para o piloto de fidelidade da Roots Café. Clientes criam uma conta com nome, sobrenome, e-mail, telefone e senha (gênero opcional); cada conta tem um cartão de fidelidade associado. A equipe confirma compras através do QR do cartão. Dez cafés elegíveis liberam um café padrão grátis.
+Aplicação web e iOS nativa para o piloto de fidelidade da Roots Café. Clientes criam uma conta com nome, sobrenome, e-mail, telefone e senha (gênero opcional); cada conta tem um cartão de fidelidade associado. A equipe confirma compras através do QR do cartão. O mesmo QR alimenta três cartões: café (10 selos → 1 café regular), açaí bowl (7 → 1 açaí pequeno) e sanduíche (6 → 1 açaí pequeno).
+
+O visual segue o design system **Bramble** (creme, berry, Titan One + DM Sans, mascote açaí). Veja [docs/design-system.md](docs/design-system.md) e o que ainda falta em [docs/design-roadmap.md](docs/design-roadmap.md). A interface é em inglês (loja em Dublin).
 
 O cliente também tem um app SwiftUI nativo para iOS, integrado às mesmas rotas e regras. Consulte [ios/README.md](ios/README.md) para abrir o projeto no Xcode e configurar o endereço do backend.
 
@@ -51,13 +53,14 @@ Configure um emissor Google Wallet aprovado para publicação, credenciais de se
 
 ## Regras e privacidade
 
-- Uma compra validada pela equipe gera um selo por café elegível; a interface aceita de 1 a 20 por registro.
-- Dez selos liberam um café padrão. Um resgate remove dez selos num evento separado, sem apagar compras anteriores. Saldo restante continua no cartão.
+- Cada cartão (`loyalty_programs`: coffee, bowl, sandwich) tem meta e recompensa próprias. Uma venda pode carimbar vários cartões de uma vez (1 a 20 itens no total); cada linha do livro-razão leva `program_id`.
+- Selos além da meta passam para o próximo cartão. Um resgate remove a meta daquele cartão num evento separado, sem apagar compras anteriores.
+- Papéis da equipe: `owner`, `manager`, `barista`, lidos do banco em cada requisição. Baristas só usam o Balcão; Visão geral, Clientes, promoções e correção de saldo exigem owner ou manager (403 na API, redirecionamento nas páginas).
 - Configure `REWARD_UNIT_COST_EUR` com o custo direto de um café padrão para estimar o custo das recompensas no painel; sem esse dado, o app não estima margem ou lucro.
 - Os selos não expiram durante este piloto. O cliente entra com e-mail e senha; o cartão e seu histórico ficam associados à conta.
 - Ajustes são eventos compensatórios, exigem justificativa e não podem deixar saldo negativo.
 - O código do QR é aleatório e só identifica o cartão; o QR não concede selos. Endpoints de registro e resgate exigem sessão da equipe, e a leitura do cartão pelo cliente exige autenticação e titularidade.
-- O cadastro pede nome, sobrenome, e-mail e telefone; gênero é opcional. Senhas são armazenadas com scrypt. Os dados de contato servem para acesso à conta e vínculo do cartão; campanhas exigem escolha separada. Lembretes de proximidade são opt-in desmarcado por padrão; só cartões com consentimento registrado recebem coordenadas no passe quando `CAFE_LATITUDE` e `CAFE_LONGITUDE` forem configuradas. A entrega depende da Wallet e das definições do cliente.
+- O cadastro pede nome, sobrenome, e-mail e telefone; gênero é opcional. Senhas são armazenadas com scrypt. Os dados de contato servem para acesso à conta e vínculo do cartão; novidades e ofertas exigem escolha separada (`marketing_opt_in`, desmarcada por padrão). O cliente edita seus dados em `/account`, baixa tudo em JSON e pode apagar a conta com a senha: o cartão é fechado e o QR deixa de funcionar, mas as linhas do livro-razão ficam (sem dados pessoais) para manter os totais. Lembretes de proximidade são opt-in desmarcado por padrão; só cartões com consentimento registrado recebem coordenadas no passe quando `CAFE_LATITUDE` e `CAFE_LONGITUDE` forem configuradas. A entrega depende da Wallet e das definições do cliente.
 - Login e cadastro têm limite de tentativas por conta e por endereço. Funcionários desativados perdem o acesso na próxima requisição.
 - Compras, resgates e ajustes aceitam a mesma chave de idempotência ao repetir uma operação sem resposta; o saldo não conta duas vezes. A atualização da Wallet e o push acontecem depois da resposta, e a Wallet fica numa fila no banco até dar certo.
 - Sessões de cliente e equipe usam cookies separados e iniciar sessão numa função invalida a sessão da outra função no mesmo navegador/aparelho.
