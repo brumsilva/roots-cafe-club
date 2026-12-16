@@ -274,3 +274,41 @@ test("the overview counts stamps for each of the last 14 days", async () => {
   assert.ok(dashboard.stampsPerDay.at(-1)!.stamps > 0);
   assert.equal(dashboard.programs.length, 3);
 });
+
+test("a customer's history lists their own card, newest first, with the server's first name only", async () => {
+  const { code, memberId } = await newCustomer();
+  const other = await newCustomer();
+  await pool.query("UPDATE staff SET name = 'Ana Barista' WHERE id = $1", [staffId]);
+  await loyalty.addPurchase(code, staffId, { coffee: 2 }, randomUUID());
+  await loyalty.addPurchase(other.code, staffId, 1, randomUUID());
+  await loyalty.addPurchase(code, staffId, { bowl: 1 }, randomUUID());
+  const rows = await loyalty.getMemberHistory(memberId);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((row) => [row.program_id, row.stamps_delta]), [["bowl", 1], ["coffee", 2]]);
+  assert.equal(rows[0].staff_first_name, "Ana");
+  assert.ok(!("email" in rows[0]));
+});
+
+test("changing a password needs the current one, and only the new one works after", async () => {
+  const { customerId, email } = await newCustomer().then(async (created) => ({ ...created, email: (await loyalty.getCustomerProfile(created.customerId))!.email }));
+  await assert.rejects(loyalty.changeCustomerPassword(customerId, "errada", "nova-senha-123"), /WRONG_PASSWORD/);
+  assert.ok(await loyalty.verifyCustomer(email, "senha-da-ana"));
+  await loyalty.changeCustomerPassword(customerId, "senha-da-ana", "nova-senha-123");
+  assert.equal(await loyalty.verifyCustomer(email, "senha-da-ana"), null);
+  assert.ok(await loyalty.verifyCustomer(email, "nova-senha-123"));
+});
+
+test("the offers list says which offers are showing in the app right now", async () => {
+  const hour = 3_600_000;
+  const insert = (title: string, active: boolean, starts: number | null, ends: number | null) => pool.query(
+    "INSERT INTO promotions (title, message, active, starts_at, ends_at) VALUES ($1, 'm', $2, $3, $4)",
+    [title, active, starts === null ? null : new Date(Date.now() + starts), ends === null ? null : new Date(Date.now() + ends)]);
+  await insert("running-now", true, -hour, hour);
+  await insert("paused-now", false, -hour, hour);
+  await insert("starts-later", true, hour, 2 * hour);
+  const offers = await loyalty.listOffers();
+  const running = (title: string) => offers.find((offer) => offer.title === title)?.running;
+  assert.equal(running("running-now"), true);
+  assert.equal(running("paused-now"), false);
+  assert.equal(running("starts-later"), false);
+});

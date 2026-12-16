@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["passkit-generator"],
   experimental: {
     agentUpgrade: "security",
+    // Offline banner in the customer app, and retrying navigations once the phone is back online.
+    useOffline: true,
   },
 };
 

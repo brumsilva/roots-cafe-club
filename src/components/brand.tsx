@@ -8,6 +8,20 @@ export function Wordmark({ size = 40, className }: { size?: number; className?: 
   </span>;
 }
 
+/** The welcome lockup: ROOTS with the zen mascot standing in for the first O (BoasVindas board). */
+export function Lockup({ size = 96, color = "var(--on-accent)" }: { size?: number; color?: string }) {
+  const k = size / 96;
+  return <span className="lockup" role="img" aria-label="Roots" style={{ fontSize: size, color }}>
+    <span aria-hidden style={{ transform: "rotate(-3deg)" }}>R</span>
+    <span aria-hidden className="lockup-o" style={{ width: 71 * k, height: size }}>
+      <span style={{ position: "absolute", left: -60 * k, top: -40 * k }}><Mascot pose="zen" height={144 * k} className="mascot-zen" /></span>
+    </span>
+    <span aria-hidden style={{ transform: "rotate(2deg)" }}>O</span>
+    <span aria-hidden style={{ transform: "rotate(-2deg)" }}>T</span>
+    <span aria-hidden style={{ transform: "rotate(3deg)" }}>S</span>
+  </span>;
+}
+
 /** The açaí-berry mascot. It is decoration: screen readers skip it unless it gets a label. */
 export function Mascot({ pose = "run", height = 160, color = "var(--berry-print)", label, className }: {
   pose?: MascotPose; height?: number; color?: string; label?: string; className?: string;
@@ -24,12 +38,14 @@ export function Mascot({ pose = "run", height = 160, color = "var(--berry-print)
 }
 
 /** One stamp on a card: a little striped berry when earned, a dashed circle with its number when not. */
-export function Stamp({ filled, number, size = 44 }: { filled: boolean; number: number; size?: number }) {
+export function Stamp({ filled, number, size = 44, index = 0, tone = "peach" }: { filled: boolean; number: number; size?: number; index?: number; tone?: "peach" | "berry" }) {
   if (!filled) return <span className="stamp-empty num" style={{ width: size, height: size }}>{number}</span>;
-  return <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="stamp-full">
-    <path d="M24 12C21 4 12 3 7 8c6 3 12 4 17 4zM24 12c1-7 9-10 16-6-3 5-10 7-16 6z" fill="none" stroke="var(--peach)" strokeWidth="2" strokeLinejoin="round" />
-    <ellipse cx="24" cy="29" rx="17.5" ry="16.5" fill="var(--peach)" transform="rotate(-8 24 29)" />
-    <path d="M5 23q19-8 38-5M5 32q20-7 39-5M8 41q16-7 32-5" fill="none" stroke="var(--berry)" strokeWidth="2.6" />
+  const fill = tone === "berry" ? "var(--berry-print)" : "var(--peach)";
+  const stripe = tone === "berry" ? "var(--terracotta)" : "var(--berry)";
+  return <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="stamp-full" style={{ "--i": index } as React.CSSProperties}>
+    <path d="M24 12C21 4 12 3 7 8c6 3 12 4 17 4zM24 12c1-7 9-10 16-6-3 5-10 7-16 6z" fill="none" stroke={fill} strokeWidth="2" strokeLinejoin="round" />
+    <ellipse cx="24" cy="29" rx="17.5" ry="16.5" fill={fill} transform="rotate(-8 24 29)" />
+    <path d="M5 23q19-8 38-5M5 32q20-7 39-5M8 41q16-7 32-5" fill="none" stroke={stripe} strokeWidth="2.6" />
   </svg>;
 }
 
@@ -52,6 +68,10 @@ const ICONS = {
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   more: "M6 12h.01M12 12h.01M18 12h.01",
   tag: "M3 12V4h8l9 9-8 8zM7.5 8.5h.01",
+  home: "M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v2M14 20h2M18 18h2v2",
+  chevron: "M9 5l7 7-7 7",
+  wifiOff: "M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 4.2-2.6M19 12.9a10 10 0 0 0-2.4-1.8M2 8.8a15 15 0 0 1 4.5-2.8M22 8.8A15 15 0 0 0 10.7 5M12 20h.01",
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -65,6 +85,6 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 /** The progress line under each card: ink on a hairline track. */
 export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
   return <div className="med" role="img" aria-label={label}>
-    <div style={{ width: `${Math.round(100 * Math.min(value, max) / max)}%` }} />
+    <div className="med-fill" style={{ width: `${Math.round(100 * Math.min(value, max) / max)}%` }} />
   </div>;
 }

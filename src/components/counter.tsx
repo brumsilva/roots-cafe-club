@@ -179,7 +179,7 @@ export function Counter({ staffName, canFix, initialLatest }: { staffName: strin
         {latest.map((row) => <div className="latest-row" key={row.id}><span>{row.customer_name ?? "Closed card"}</span><span>{describe(row)}, {timeOnly(row.created_at)}</span></div>)}
       </section>}
     </div>
-    <nav className="tabs-bar" aria-label="Counter">
+    <nav className="glass-bar glass-dark" aria-label="Counter">
       <span className="tab on" aria-current="page"><span className="pp"><Icon name="scan" /></span>Scan</span>
       {canFix && <Link className="tab" href="/staff"><span className="pp"><Icon name="overview" /></span>Panel</Link>}
       <button type="button" className="tab" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined); signedOut(); }}><span className="pp"><Icon name="signOut" /></span>Sign out</button>

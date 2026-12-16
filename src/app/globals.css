@@ -201,9 +201,153 @@ textarea.inp { height: auto; padding: 10px 14px; resize: none; display: block; }
 @keyframes fall { to { transform: translate3d(var(--drift), 110vh, 0) rotate(720deg); opacity: .1; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
-.tabs-bar { position: sticky; bottom: 0; display: flex; justify-content: space-around; padding: 8px 8px 16px; background: var(--surface-raised); border-top: 2px solid var(--line); color: var(--ink-muted); }
-.tab { font: inherit; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: var(--ink-muted); font-size: 12px; line-height: 16px; font-weight: 700; min-height: 48px; min-width: 64px; }
-.tab .pp { width: 56px; height: 32px; border-radius: 999px; display: grid; place-items: center; }
-.tab.on { color: var(--ink); }
-.tab.on .pp { background: var(--peach); }
-.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 12px; }
+
+/* ─── Customer app (phone first, /app) ─────────────────────────────────── */
+.app-shell { min-height: 100svh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; position: relative; }
+.rola { flex: 1 1 auto; padding: calc(56px + env(safe-area-inset-top)) 20px calc(116px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; }
+.rola > * { flex: none; }
+/* The card screen is berry edge to edge, past the column on wide screens too. */
+.rola.on-berry { background: var(--berry); color: var(--on-berry); box-shadow: 0 0 0 100vmax var(--berry); clip-path: inset(0 -100vmax); }
+.on-berry-text { color: var(--on-berry); }
+.hand { margin: 0; font-family: var(--font-patrick), "Comic Sans MS", cursive; font-size: 24px; line-height: 28px; }
+.lk { text-decoration: none; justify-content: center; box-sizing: border-box; }
+.foto { object-fit: cover; display: block; flex: none; border-radius: 12px; }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; }
+.two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stack-10 { display: flex; flex-direction: column; gap: 10px; }
+.stack-12 { display: flex; flex-direction: column; gap: 12px; }
+.stack-14 { display: flex; flex-direction: column; gap: 14px; }
+.h-scroll { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; scroll-snap-type: x mandatory; scroll-padding: 0 20px; }
+.h-scroll::-webkit-scrollbar { display: none; }
+.h-scroll > * { scroll-snap-align: start; }
+.chips { display: flex; gap: 8px; }
+.chips > * { flex: none; }
+.promo { flex: 0 0 250px; color: var(--on-accent); border-radius: 16px; padding: 16px; }
+.berry-panel { background: var(--berry); color: var(--on-berry); border-radius: 28px; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; }
+.stamp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; justify-items: center; }
+.card-link { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; transition: transform .15s ease, border-color .15s ease; }
+.card-link:active { transform: scale(.98); border-color: var(--ink); }
+.qr-sheet { background: #fff; color: var(--on-accent); border-radius: 28px; padding: 24px 20px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* The PNG carries a one-module white margin; the sheet itself is the quiet zone, so the code lands where the design draws it (196px). */
+.qr-sheet img { width: 208px; height: 208px; margin: -7px; image-rendering: pixelated; }
+.on-berry .stamp-empty { color: var(--on-berry); }
+.brm-chip-peach.is-selected { background: var(--peach); border-color: var(--on-accent); color: var(--on-accent); }
+.brm-chip { transition: background .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
+.brm-chip:active { transform: scale(.96); }
+.lin { font: inherit; color: inherit; background: none; border: 0; width: 100%; text-align: left; text-decoration: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 0; border-bottom: 2px solid var(--line); cursor: pointer; }
+.offline { display: flex; gap: 10px; align-items: center; }
+.rewards-hero { margin: 0 -20px; padding: calc(64px + env(safe-area-inset-top)) 20px 24px; background: var(--peach); color: var(--on-accent); border-radius: 0 0 28px 28px; position: relative; overflow: hidden; min-height: 290px; }
+.rewards-hero h1 { position: relative; z-index: 1; }
+.rewards-hero-art { position: absolute; right: -8px; bottom: 8px; }
+.lockup { display: flex; font-family: var(--font-display); line-height: 1; letter-spacing: -.01em; }
+.lockup > span { display: inline-block; }
+.lockup-o { position: relative; z-index: 1; }
+
+/* Splash (BoasVindas, top half): appears only if loading takes a moment, so fast pages never flash it. */
+.splash { position: fixed; inset: 0; z-index: 50; background: var(--blush); color: var(--on-accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; animation: splash-in .3s ease-out .18s both; }
+.splash-line { transform: rotate(-2deg); align-self: center; margin-left: 120px; }
+.splash .mascot-zen { animation: float 2.4s ease-in-out infinite; }
+.splash-dots { display: flex; gap: 8px; margin-top: 8px; }
+.splash-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--berry-print); animation: dot 1s ease-in-out infinite; }
+.splash-dots i:nth-child(2) { animation-delay: .15s; }
+.splash-dots i:nth-child(3) { animation-delay: .3s; }
+
+/* StampIn: the celebration when a stamp lands while the app is open. */
+.stamp-in { position: fixed; inset: 0; z-index: 45; background: var(--terracotta); color: var(--on-accent); padding: calc(56px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; overflow-y: auto; animation: sheet-up .45s cubic-bezier(.2, .9, .2, 1) both; }
+.stamp-in > * { max-width: 480px; width: 100%; margin-left: auto; margin-right: auto; }
+.stamp-in .stamp-empty { color: var(--on-accent); border-color: rgba(40, 38, 39, .55); }
+.stamp-in-art { flex: 1 1 auto; display: grid; place-items: center; min-height: 180px; }
+.dance { animation: dance 1.1s ease-in-out infinite; transform-origin: 50% 90%; }
+.bob { animation: bob 2.8s ease-in-out infinite; }
+
+/* ─── Glass tab bar: an iPhone-style floating capsule, centred over the content ─ */
+.glass-bar { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
+  width: min(calc(100% - 24px), 440px); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 0; padding: 6px; border-radius: 999px;
+  background: rgba(255, 250, 240, .64) linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .06));
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, .75);
+  box-shadow: 0 12px 32px rgba(40, 38, 39, .16), 0 2px 6px rgba(40, 38, 39, .08), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(40, 38, 39, .05);
+  view-transition-name: app-tabs; }
+.glass-bar .tab { font: inherit; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; color: var(--ink-muted); font-size: 12px; line-height: 16px; font-weight: 700; min-height: 56px; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
+.glass-bar .tab .pp { width: 52px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: transform .18s cubic-bezier(.3, 1.4, .5, 1); }
+.glass-bar .tab:active .pp { transform: scale(.88); }
+.glass-bar .tab.on { color: var(--ink); }
+.glass-bar .tab.on .pp { background: var(--peach); view-transition-name: tab-pill; }
+.glass-bar .tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.glass-dark { background: rgba(58, 56, 57, .55) linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0)); border-color: rgba(255, 255, 255, .16); box-shadow: 0 12px 32px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18); view-transition-name: none; }
+.glass-dark .tab { color: rgba(252, 244, 226, .72); }
+.glass-dark .tab.on { color: var(--surface); }
+.glass-dark .tab.on .pp { color: var(--on-accent); }
+.glass-dark .tab.on .pp { view-transition-name: none; }
+.counter.dark .counter-body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar { background: var(--surface-raised); }
+  .pag .menu nav.glass-nav { background: var(--surface-raised); }
+  .glass-dark { background: #3a3839; }
+}
+@media (max-width: 760px) {
+  .pag .menu nav.glass-nav { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
+  width: min(calc(100% - 24px), 440px); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 0; padding: 6px; border-radius: 999px;
+  background: rgba(255, 250, 240, .64) linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .06));
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, .75);
+  box-shadow: 0 12px 32px rgba(40, 38, 39, .16), 0 2px 6px rgba(40, 38, 39, .08), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(40, 38, 39, .05);
+  }
+  .pag .menu nav.glass-nav .mi { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 0 4px; font-size: 12px; line-height: 16px; }
+  .pag .menu nav.glass-nav .mi:hover { background: none; }
+  .pag .menu nav.glass-nav .mi[aria-current="page"] { background: var(--peach); view-transition-name: tab-pill; }
+  .pag .cont { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+  /* With the menu in the glass bar, the top is one row: wordmark left, you and sign out right. */
+  .pag .menu { flex-direction: row; align-items: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 20px 16px; }
+  .pag .who { border-top: 0; padding-top: 0; margin: 0 0 0 auto; }
+  .pag .who > div { display: none; }
+  .hero-art .mascot { width: 220px !important; height: 182px !important; }
+}
+
+/* ─── Motion ───────────────────────────────────────────────────────────── */
+.rola > * { animation: rise .42s cubic-bezier(.2, .8, .2, 1) both; }
+.rola > *:nth-child(2) { animation-delay: 40ms; }
+.rola > *:nth-child(3) { animation-delay: 80ms; }
+.rola > *:nth-child(4) { animation-delay: 120ms; }
+.rola > *:nth-child(5) { animation-delay: 160ms; }
+.rola > *:nth-child(n+6) { animation-delay: 200ms; }
+.stamp-full { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+.med-fill { height: 100%; background: var(--ink); border-radius: 999px; animation: fill .9s cubic-bezier(.2, .8, .2, 1) .2s both; }
+.menu-list .li { animation: rise .35s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.esq { background: linear-gradient(90deg, var(--line) 0%, #efe4d0 45%, var(--line) 90%) var(--line); background-size: 220% 100%; animation: shimmer 1.4s linear infinite; }
+.brm-btn:active:not(:disabled) { transform: translateY(2px); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.3) rotate(-24deg); } }
+@keyframes fill { from { clip-path: inset(0 100% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes dot { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(-6px); opacity: 1; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes dance { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-12px); } }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+
+/* View transitions (React <ViewTransition>, see AppScreen): tabs crossfade, deeper pages slide. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(app-tabs) { animation: none; z-index: 100; }
+::view-transition-old(app-tabs) { display: none; }
+::view-transition-new(app-tabs) { animation: none; }
+::view-transition-group(tab-pill) { z-index: 101; animation-duration: 320ms; animation-timing-function: cubic-bezier(.3, 1.3, .5, 1); }
+::view-transition-old(.tab-fade) { animation: 120ms ease-out both vt-fade reverse; }
+::view-transition-new(.tab-fade) { animation: 220ms ease-out 80ms both vt-fade; }
+::view-transition-old(.nav-forward) { --slide-offset: -60px; animation: 150ms ease-in both vt-fade reverse, 400ms ease-in-out both vt-slide reverse; }
+::view-transition-new(.nav-forward) { --slide-offset: 60px; animation: 210ms ease-out 150ms both vt-fade, 400ms ease-in-out both vt-slide; }
+::view-transition-old(.nav-back) { --slide-offset: 60px; animation: 150ms ease-in both vt-fade reverse, 400ms ease-in-out both vt-slide reverse; }
+::view-transition-new(.nav-back) { --slide-offset: -60px; animation: 210ms ease-out 150ms both vt-fade, 400ms ease-in-out both vt-slide; }
+@keyframes vt-fade { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: blur(0); } }
+@keyframes vt-slide { from { translate: var(--slide-offset); } to { translate: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+  .esq { animation: none; }
+}
+/* Phone screens follow the design's phone sizes: display-l stays 64px, chips are 44px touch targets. */
+.rola .dl, .stamp-in .dl { font-size: 64px; line-height: .95; }
+.rola .brm-chip { min-height: 44px; }
+.install-hint { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; }
+.install-hint .ib svg { transform: rotate(45deg); }

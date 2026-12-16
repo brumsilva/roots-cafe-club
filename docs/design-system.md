@@ -41,6 +41,21 @@ QR: sempre ink sobre branco, com margem.
 
 O açaí (`src/components/mascot-art.ts`, poses run/strut/zen) aparece na home, no login da equipe e no fim de uma venda. O selo é o açaí em peach sobre o cartão berry; selo vazio é círculo tracejado com o número.
 
+## App do cliente no celular (`/app`)
+
+- PWA instalável: `src/app/manifest.ts`, ícone (mascote zen sobre blush) em `src/app/apple-icon.png` e `public/icons/`, telas de abertura do iPhone em `public/splash/`. Tudo gerado por `npx tsx scripts/generate-app-icons.ts` (o mesmo script gera o `AppIcon` e a launch screen do app nativo).
+- Abas do board NavCliente: Home, Menu, Card, Rewards, You (+ History, a partir do Card).
+- **Barra de abas glass** (pedido explícito, diverge do board, que tem barra chapada): cápsula flutuante centralizada, `backdrop-filter: blur(22px) saturate(180%)`, borda branca translúcida, sombra suave, respeita `safe-area-inset-bottom`. A pílula peach da aba ativa desliza entre abas (view transition `tab-pill`). A mesma barra serve o Balcão (versão escura) e o menu do painel em telas ≤760px.
+- Tipografia do celular segue o design: `.dl` 64px e chips de 44px (no web o `.dl` é fluido).
+
+## Movimento
+
+- Navegação: abas fazem crossfade (`tab-fade`); ir mais fundo desliza para a esquerda (`nav-forward`), voltar para a direita (`nav-back`). Barra glass ancorada, não se move.
+- Carregamento: skeleton do board StLoading dentro do app (`/app/loading.tsx`); splash com o lockup (BoasVindas) fora dele, que só aparece se a espera passar de ~180ms; skeletons próprios no painel e no balcão (escuro).
+- Entrada de tela em cascata (40ms por bloco), selos com “pop”, barras de progresso enchendo, menu em cascata.
+- StampIn: quando um selo cai com o app aberto (atualiza a cada 15s), a tela terracota comemora com o mascote dançando.
+- `prefers-reduced-motion` desliga tudo, inclusive as view transitions.
+
 ## Voz
 
 Inglês da Irlanda, curto e direto. Sem jargão (“stamp”, não “loyalty point”). Erros dizem o que fazer (“No answer from the server. Try again: it won't count twice.”). Pronome neutro para cliente (“What did they get?”).
@@ -62,7 +77,11 @@ Inglês da Irlanda, curto e direto. Sem jargão (“stamp”, não “loyalty po
 | Web · Home | `/` |
 | Web · Join / Sign in | `/join`, `/join?mode=signin` |
 | Web · Card | `/card/[code]` |
-| Web · Your details | `/account` |
+| Web · Your details | `/account` (+ troca de senha) |
+| App · Main / Cardápio / Cartão / Prêmios / Perfil | `/app`, `/app/menu`, `/app/card`, `/app/rewards`, `/app/you` |
+| App · Atividade | `/app/history` |
+| App · StLoading / StOffline / StampIn / BoasVindas | `app/app/loading.tsx`, banner offline, `StampWatch`, `Splash` |
+| Painel · Promoções / Promoção | `/staff/offers`, `/staff/offers/new` (owner/manager) |
 | Painel · Entrar | `/staff/login` |
 | Painel · Geral | `/staff` (owner/manager) |
 | Painel · Clientes / Cliente | `/staff/customers`, `/staff/customers/[id]` |

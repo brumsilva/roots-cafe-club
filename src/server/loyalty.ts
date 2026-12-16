@@ -238,6 +238,14 @@ export async function updateCustomer(accountId: string, input: {
 }
 
 /** Everything Roots keeps about a customer, in one file they can download. */
+/** Changes a signed-in customer's password; the current one must match. */
+export async function changeCustomerPassword(accountId: string, current: string, next: string) {
+  const row = (await pool.query<{ password_hash: string }>("SELECT password_hash FROM customer_accounts WHERE id = $1", [accountId])).rows[0];
+  if (!row) throw new Error("ACCOUNT_NOT_FOUND");
+  if (!await passwordMatches(current, row.password_hash)) throw new Error("WRONG_PASSWORD");
+  await pool.query("UPDATE customer_accounts SET password_hash = $2 WHERE id = $1", [accountId, await hashPassword(next)]);
+}
+
 export async function exportCustomerData(accountId: string) {
   const profile = await getCustomerProfile(accountId);
   if (!profile) return null;
@@ -373,6 +381,23 @@ export function adjustBalance(code: string, staffId: string, delta: number, note
   }], idempotencyKey);
 }
 
+export type HistoryRow = {
+  id: string; event_type: EventType; stamps_delta: number; note: string | null; created_at: string; program_id: string;
+  /** First name only: customers see who served them, never a full staff name or email. */
+  staff_first_name: string | null;
+};
+
+/** A card's own ledger, newest first, for the customer's History and "Already enjoyed". */
+export async function getMemberHistory(memberId: string, limit = 50) {
+  const result = await pool.query<HistoryRow>(
+    `SELECT e.id, e.event_type, e.stamps_delta, e.note, e.created_at, e.program_id,
+       NULLIF(SPLIT_PART(COALESCE(NULLIF(TRIM(s.name), ''), ''), ' ', 1), '') AS staff_first_name
+     FROM loyalty_events e LEFT JOIN staff s ON s.id = e.staff_id
+     WHERE e.member_id = $1 ORDER BY e.created_at DESC, e.id LIMIT $2`, [memberId, limit],
+  );
+  return result.rows;
+}
+
 // ─── Promotions ───────────────────────────────────────────────────────────────
 
 export async function getActivePromotions() {
@@ -380,6 +405,18 @@ export async function getActivePromotions() {
     `SELECT id, title, message, starts_at, ends_at, active FROM promotions
      WHERE active AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now())
      ORDER BY created_at DESC LIMIT 10`,
+  );
+  return result.rows;
+}
+
+export type OfferRow = { id: string; title: string; message: string; starts_at: string | null; ends_at: string | null; active: boolean; created_at: string };
+
+/** Every offer for the panel, newest first, with whether it is showing in the app right now. */
+export async function listOffers() {
+  const result = await pool.query<OfferRow & { running: boolean }>(
+    `SELECT id, title, message, starts_at, ends_at, active, created_at,
+       active AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AS running
+     FROM promotions ORDER BY created_at DESC LIMIT 100`,
   );
   return result.rows;
 }

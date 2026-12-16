@@ -25,6 +25,8 @@ export default function AccountPage() {
       const data = await response.json() as Profile;
       setProfile(data);
       setForm({ firstName: data.first_name, lastName: data.last_name, gender: data.gender ?? "", phone: data.phone, marketingOptIn: data.member.marketing_opt_in, locationOptIn: data.member.location_opt_in });
+      // "Your data" links here with #your-data; the section only exists once the profile has loaded.
+      if (window.location.hash) requestAnimationFrame(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView());
     }).catch(() => setNotice({ ok: false, text: "No connection. Check your internet and try again." }));
   }, []);
 
@@ -50,9 +52,9 @@ export default function AccountPage() {
   const set = (field: "firstName" | "lastName" | "gender" | "phone") => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [field]: event.target.value });
 
   return <main className="web">
-    <SiteHeader><Link className="brm-btn brm-btn-ghost brm-btn-md" href={`/card/${profile.member.member_code}`}>My card</Link></SiteHeader>
+    <SiteHeader><Link className="brm-btn brm-btn-ghost brm-btn-md" href="/app">My card</Link></SiteHeader>
     <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 40 }}>
-      <Link className="back" href={`/card/${profile.member.member_code}`}><span className="ib"><Icon name="back" /></span>My card</Link>
+      <Link className="back" href="/app/you" transitionTypes={["nav-back"]}><span className="ib"><Icon name="back" /></span>Back</Link>
 
       <form className="field-stack" onSubmit={save} noValidate>
         <h1 className="dm">Your details</h1>
@@ -76,7 +78,9 @@ export default function AccountPage() {
         <button className="brm-btn brm-btn-primary brm-btn-md" style={{ alignSelf: "flex-start" }} disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
       </form>
 
-      <section className="field-stack">
+      <PasswordForm />
+
+      <section className="field-stack" id="your-data">
         <h2 className="dm">Your data</h2>
         <div className="card field-stack" style={{ gap: 12 }}>
           <h3 className="st">Get a copy</h3>
@@ -94,6 +98,31 @@ export default function AccountPage() {
     </div>
     {deleting && <DeleteDialog programs={profile.member.programs} onClose={() => setDeleting(false)} />}
   </main>;
+}
+
+function PasswordForm() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
+  async function submit(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setNotice(null);
+    try {
+      const response = await fetch("/api/customer/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ current, next }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { setNotice({ ok: false, text: data.error ?? "Couldn’t change it.", field: data.field }); return; }
+      setCurrent(""); setNext(""); setNotice({ ok: true, text: "Password changed." });
+    } catch { setNotice({ ok: false, text: "No connection. Your password wasn’t changed." }); }
+    finally { setBusy(false); }
+  }
+  return <form className="field-stack" onSubmit={submit} noValidate>
+    <h2 className="tt">Password</h2>
+    <label className="campo">Current password<input className="inp" type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} aria-invalid={notice?.field === "current" || undefined} /></label>
+    <label className="campo">New password<input className="inp" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(event) => setNext(event.target.value)} aria-invalid={notice?.field === "next" || undefined} aria-describedby="new-password-note" /></label>
+    <p className="sm mu" id="new-password-note">At least 8 characters.</p>
+    {notice && <p className={notice.ok ? "sm" : "err"} role={notice.ok ? "status" : "alert"}>{notice.text}</p>}
+    <button className="brm-btn brm-btn-secondary brm-btn-md" style={{ alignSelf: "flex-start" }} disabled={busy || !current || next.length < 8}>{busy ? "Changing…" : "Change password"}</button>
+  </form>;
 }
 
 function DeleteDialog({ programs, onClose }: { programs: Program[]; onClose: () => void }) {

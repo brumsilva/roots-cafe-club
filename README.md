@@ -4,6 +4,8 @@ Aplicação web e iOS nativa para o piloto de fidelidade da Roots Café. Cliente
 
 O visual segue o design system **Bramble** (creme, berry, Titan One + DM Sans, mascote açaí). Veja [docs/design-system.md](docs/design-system.md) e o que ainda falta em [docs/design-roadmap.md](docs/design-roadmap.md). A interface é em inglês (loja em Dublin).
 
+**App do cliente no celular:** `/app` é um PWA com as cinco abas do design (Home, Menu, Card, Rewards, You). No iPhone: abrir o site no Safari → Compartilhar → “Adicionar à Tela de Início”. Ele abre em tela cheia, com ícone e tela de abertura próprios. O próprio app mostra essa dica a quem ainda não instalou.
+
 O cliente também tem um app SwiftUI nativo para iOS, integrado às mesmas rotas e regras. Consulte [ios/README.md](ios/README.md) para abrir o projeto no Xcode e configurar o endereço do backend.
 
 ## Stack

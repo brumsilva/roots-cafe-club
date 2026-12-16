@@ -10,7 +10,7 @@ import { WalletButtons } from "@/components/wallet-buttons";
 type Profile = { member: { id: string; member_code: string } };
 type Field = "firstName" | "lastName" | "email" | "phone" | "password";
 
-export function JoinForm({ startSignedIn }: { startSignedIn: boolean }) {
+export function JoinForm({ startSignedIn, next }: { startSignedIn: boolean; next: string }) {
   const router = useRouter();
   const [creating, setCreating] = useState(!startSignedIn);
   const [ready, setReady] = useState<Profile["member"] | null>(null);
@@ -24,10 +24,10 @@ export function JoinForm({ startSignedIn }: { startSignedIn: boolean }) {
   useEffect(() => {
     // Someone already signed in goes straight to their card.
     fetch("/api/customer/me").then(async (response) => {
-      if (response.ok) router.replace(`/card/${(await response.json() as Profile).member.member_code}`);
+      if (response.ok) router.replace(next);
     }).catch(() => undefined);
     fetch("/api/wallet/status").then((response) => response.json()).then(setWallets).catch(() => undefined);
-  }, [router]);
+  }, [router, next]);
 
   const set = (field: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [field]: event.target.value });
   const fieldError = (field: Field) => error?.field === field ? error.message : "";
@@ -45,7 +45,7 @@ export function JoinForm({ startSignedIn }: { startSignedIn: boolean }) {
       if (!response.ok) { setError({ field: result.field, message: result.error ?? "Try again in a moment." }); return; }
       const profile = await fetch("/api/customer/me").then((r) => r.json()) as Profile;
       if (creating) setReady(profile.member);
-      else router.replace(`/card/${profile.member.member_code}`);
+      else router.replace(next);
     } catch {
       setError({ message: "No connection. Check your internet and try again." });
     } finally { setBusy(false); }
@@ -60,7 +60,7 @@ export function JoinForm({ startSignedIn }: { startSignedIn: boolean }) {
       <p className="p">Your card is ready. Keep it in your phone’s wallet and you won’t even need to open the app.</p>
       <Mascot pose="strut" height={180} color="var(--on-berry)" />
       <WalletButtons memberId={ready.id} wallets={wallets} light />
-      <Link className="brm-btn brm-btn-ghost brm-btn-md" style={{ color: "var(--on-berry)" }} href={`/card/${ready.member_code}`}>See my card</Link>
+      <Link className="brm-btn brm-btn-ghost brm-btn-md" style={{ color: "var(--on-berry)" }} href={next}>See my card</Link>
     </section>
   </main>;
 
